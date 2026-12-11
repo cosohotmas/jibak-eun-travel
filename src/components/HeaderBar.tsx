@@ -15,6 +15,7 @@ import type { PromoBanner } from '../types/domain';
 interface HeaderBarProps {
   activeRoute: 'store' | 'admin';
   onNavigateRoute: (route: 'store' | 'admin') => void;
+  onResetHome?: () => void;
   banners: PromoBanner[];
   cartCount: number;
   onOpenCart: () => void;
@@ -29,6 +30,7 @@ interface HeaderBarProps {
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   activeRoute,
   onNavigateRoute,
+  onResetHome,
   banners,
   cartCount,
   onOpenCart,
@@ -60,8 +62,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <div className="flex items-center gap-4 min-w-0">
           <button
             type="button"
-            onClick={() => onNavigateRoute('store')}
-            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+            onClick={() => (onResetHome ? onResetHome() : onNavigateRoute('store'))}
+            title="초기 홈 화면으로 돌아가기 (장바구니·로그인 유지)"
+            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 group"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-primary)] text-white">
               <Compass className="w-4 h-4" />

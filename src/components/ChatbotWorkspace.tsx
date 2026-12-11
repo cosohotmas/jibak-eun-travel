@@ -11,6 +11,7 @@ import {
   Compass,
   RotateCcw,
   ReceiptText,
+  Navigation,
 } from 'lucide-react';
 import type {
   CarrierPresetKey,
@@ -106,6 +107,7 @@ interface ChatbotWorkspaceProps {
   onApplyLocalConversion: (node: LocalConversionNode) => void;
   onOpenMyPage: () => void;
   onOpenReceiptModal?: () => void;
+  onOpenRouteMap?: () => void;
   onTrackEvent: (payload: {
     type: string;
     productId?: string;
@@ -131,6 +133,7 @@ interface ChatbotWorkspaceProps {
     recs: ChatMessage['recommendations'],
     locals: ChatMessage['localConversions']
   ) => void;
+  resetSignal?: number;
 }
 
 export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
@@ -150,11 +153,13 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
   onApplyLocalConversion,
   onOpenMyPage,
   onOpenReceiptModal,
+  onOpenRouteMap,
   onTrackEvent,
   externalAction,
   onChatStarted,
   onCompleteDiagnostic,
   onSyncChatResults,
+  resetSignal = 0,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -169,12 +174,19 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const initializedRef = useRef(false);
   const lastExternalIdRef = useRef<number>(0);
+  const chatGenerationRef = useRef<number>(0);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (initializedRef.current || !constraints || initialCitations.length === 0) return;
-    initializedRef.current = true;
+  const buildWelcomeMessage = (
+    targetConstraints: StrictestConstraints,
+    targetCitations: FactCitation[],
+    targetCarrier: CarrierPresetKey
+  ): ChatMessage => {
     const starterProducts = products.slice(0, 2).map((p) => {
-      const ev = evaluateProductUnified(p, { constraints, carrierPreset });
+      const ev = evaluateProductUnified(p, {
+        constraints: targetConstraints,
+        carrierPreset: targetCarrier,
+      });
       return {
         product: p,
         compatibilityStatus: ev.status,
@@ -182,24 +194,51 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
       };
     });
 
-    setMessages([
-      {
-        id: 'welcome-1',
-        role: 'assistant',
-        timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
-        text: `안녕하세요! 집밖은여행 AI 쇼핑 컨시어지입니다.\n현재 이동 수단 기준(${constraints.headlineSummary})에 맞춰 규정 위반이나 과잉 짐 없이 딱 필요한 여행 준비물만 골라드릴게요. 상단의 '4단계 여행진단·기본 8종 점호' 버튼이나 입력창 위 추천 질문 5개로 바로 시작해 보세요.`,
-        recommendations: starterProducts,
-        citations: initialCitations,
-        quickReplies: [
-          '항공 기내 보조배터리·액체 규정 알려줘',
-          '3분할 영수증 팝업 보기',
-          '내 주문·배송 조회하기',
-        ],
-      },
-    ]);
-  }, [constraints, initialCitations, products]);
+    return {
+      id: `welcome-${Date.now()}`,
+      role: 'assistant',
+      timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+      text: `안녕하세요! 집밖은여행 AI 쇼핑 컨시어지입니다.\n현재 이동 수단 기준(${targetConstraints.headlineSummary})에 맞춰 규정 위반이나 과잉 짐 없이 딱 필요한 여행 준비물만 골라드릴게요. 상단의 '4단계 여행진단·기본 8종 점호' 버튼이나 입력창 위 추천 질문 5개로 바로 시작해 보세요.`,
+      recommendations: starterProducts,
+      citations: targetCitations,
+      quickReplies: [
+        '이동경로·규정 맵 보기',
+        '3분할 영수증 팝업 보기',
+        '항공 기내 보조배터리·액체 규정 알려줘',
+      ],
+    };
+  };
 
   useEffect(() => {
+    if (initializedRef.current || !constraints || initialCitations.length === 0) return;
+    initializedRef.current = true;
+    setMessages([buildWelcomeMessage(constraints, initialCitations, carrierPreset)]);
+  }, [constraints, initialCitations, products]);
+
+  const prevResetSignalRef = useRef(resetSignal);
+
+  useEffect(() => {
+    if (resetSignal === prevResetSignalRef.current) return;
+    prevResetSignalRef.current = resetSignal;
+    chatGenerationRef.current += 1;
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    setLoading(false);
+    setInput('');
+    setCustomDestInput('');
+    setSelectedCardVariants({});
+    setDiagCompleted(false);
+    setRollCallActive(false);
+    setRollCallIndex(0);
+
+    const defaultConstraints = computeStrictestTransitRule(['train', 'walk']);
+    const defaultCitations = buildLocalCitations(defaultConstraints);
+    initializedRef.current = true;
+    setMessages([buildWelcomeMessage(defaultConstraints, defaultCitations, carrierPreset)]);
+  }, [resetSignal]);
+
+  useEffect(() => {
+    if (messages.length <= 1) return;
     threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, loading]);
 
@@ -504,7 +543,9 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
     const effectiveModes =
       overrideModes && overrideModes.length > 0 ? overrideModes : selectedModes;
 
+    const requestGeneration = chatGenerationRef.current;
     const controller = new AbortController();
+    activeAbortRef.current = controller;
     const timeoutId = window.setTimeout(() => controller.abort(), 13000);
 
     try {
@@ -523,6 +564,8 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
         }),
         signal: controller.signal,
       });
+
+      if (chatGenerationRef.current !== requestGeneration) return;
 
       const contentType = res.headers.get('content-type') || '';
       const rawText = await res.text();
@@ -584,6 +627,7 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
         uncertaintyNotice: Boolean(data.uncertaintyNotice),
       });
     } catch {
+      if (chatGenerationRef.current !== requestGeneration) return;
       const localResult = queryLocalKnowledgeGraphRag(trimmed, effectiveModes, products, tripContext);
       const quickReplies = [...localResult.quickReplies];
       if (localResult.suggestOpenMyPage && !quickReplies.some((q) => q.includes('마이페이지'))) {
@@ -603,7 +647,12 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
       });
     } finally {
       window.clearTimeout(timeoutId);
-      setLoading(false);
+      if (activeAbortRef.current === controller) {
+        activeAbortRef.current = null;
+      }
+      if (chatGenerationRef.current === requestGeneration) {
+        setLoading(false);
+      }
     }
   };
 
@@ -682,8 +731,17 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
         <button
           type="button"
           onClick={() => {
-            initializedRef.current = false;
-            setMessages([]);
+            chatGenerationRef.current += 1;
+            activeAbortRef.current?.abort();
+            activeAbortRef.current = null;
+            setLoading(false);
+            setDiagCompleted(false);
+            setRollCallActive(false);
+            setRollCallIndex(0);
+            const fallbackConstraints = constraints || computeStrictestTransitRule(selectedModes);
+            const fallbackCitations =
+              initialCitations.length > 0 ? initialCitations : buildLocalCitations(fallbackConstraints);
+            setMessages([buildWelcomeMessage(fallbackConstraints, fallbackCitations, carrierPreset)]);
           }}
           className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
         >
@@ -1087,6 +1145,8 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
                       onClick={() => {
                         if (qr.includes('영수증')) {
                           onOpenReceiptModal?.();
+                        } else if (qr.includes('경로') && qr.includes('맵')) {
+                          onOpenRouteMap?.();
                         } else if (qr.includes('마이페이지') || qr.includes('주문·배송 조회')) {
                           onOpenMyPage();
                         } else {
@@ -1096,6 +1156,7 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--brand-primary)] hover:bg-[var(--brand-tint)] transition cursor-pointer"
                     >
                       {qr.includes('영수증') && <ReceiptText className="w-3.5 h-3.5" />}
+                      {qr.includes('경로') && qr.includes('맵') && <Navigation className="w-3.5 h-3.5" />}
                       {qr.includes('마이페이지') && <PackageSearch className="w-3.5 h-3.5" />}
                       <span>{qr}</span>
                     </button>
@@ -1104,7 +1165,7 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
               )}
 
               {/* Portfolio Demo Notice on Welcome Bubble */}
-              {msg.id === 'welcome-1' && (
+              {msg.id.startsWith('welcome-') && (
                 <div className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
                   안내 (jibak-eun-travel): 본 사이트는 실제 상용 서비스가 아닌 개인 포트폴리오·개발 시연용 프로젝트입니다. 주문·결제 및 데이터는 테스트/시연 목적으로 동작합니다.
                 </div>

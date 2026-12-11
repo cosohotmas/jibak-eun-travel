@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Footprints,
   Car,
@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Scale,
   Check,
+  MapPinned,
 } from 'lucide-react';
 import { CARRIER_CAPACITY, detectCustomDestinationCourse } from '../lib/localRagEngine';
 import type {
@@ -38,6 +39,8 @@ interface TransportContextBarProps {
   carrierPreset: CarrierPresetKey;
   onChangeCarrierPreset: (preset: CarrierPresetKey) => void;
   onUpdateTripContext: (patch: Partial<TripContextSummary>, applyModes?: TransportModeId[]) => void;
+  onOpenRouteMap?: () => void;
+  resetSignal?: number;
 }
 
 const MODE_META: Array<{
@@ -74,11 +77,20 @@ export const TransportContextBar: React.FC<TransportContextBarProps> = ({
   carrierPreset,
   onChangeCarrierPreset,
   onUpdateTripContext,
+  onOpenRouteMap,
+  resetSignal = 0,
 }) => {
   // Always collapsed by default so chat & recommendation cards draw immediate focus
   const [editorOpen, setEditorOpen] = useState(false);
   const [showRegulations, setShowRegulations] = useState(false);
   const [customDest, setCustomDest] = useState('');
+
+  useEffect(() => {
+    if (resetSignal === 0) return;
+    setEditorOpen(false);
+    setShowRegulations(false);
+    setCustomDest('');
+  }, [resetSignal]);
 
   const modesSummary = selectedModes.map((m) => MODE_SHORT_LABEL[m]).join('+');
   const maxWeightLabel = constraints ? `최대 ${constraints.maxWeightKg}kg` : '규정 계산중';
@@ -138,6 +150,18 @@ export const TransportContextBar: React.FC<TransportContextBarProps> = ({
               {editorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </span>
           </button>
+
+          {onOpenRouteMap && (
+            <button
+              type="button"
+              onClick={onOpenRouteMap}
+              title="이동경로 및 구간별 규정 하이브리드 맵 열기"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition cursor-pointer shrink-0"
+            >
+              <MapPinned className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
+              <span className="hidden sm:inline">경로 맵</span>
+            </button>
+          )}
         </div>
 
         {/* On-Demand Expanded Panel (Collapsed by Default) */}

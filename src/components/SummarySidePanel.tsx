@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckSquare,
   Square,
@@ -98,6 +98,7 @@ interface SummarySidePanelProps {
   savingChecklist: boolean;
   saveFeedback: string | null;
   onOpenReceiptModal?: () => void;
+  resetSignal?: number;
 }
 
 export const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
@@ -124,6 +125,7 @@ export const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
   savingChecklist,
   saveFeedback,
   onOpenReceiptModal,
+  resetSignal = 0,
 }) => {
   const [activeTab, setActiveTab] = useState<'have' | 'buy' | 'local'>('buy');
   const [showAllCatalog, setShowAllCatalog] = useState(false);
@@ -134,6 +136,19 @@ export const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
   const [copied, setCopied] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [carrierPickerOpen, setCarrierPickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (resetSignal === 0) return;
+    setActiveTab('buy');
+    setShowAllCatalog(false);
+    setBuyCategory('전체');
+    setBuySearch('');
+    setOpenMenuId(null);
+    setCustomText('');
+    setCopied(false);
+    setMobileOpen(false);
+    setCarrierPickerOpen(false);
+  }, [resetSignal]);
 
   const carrier = CARRIER_CAPACITY[carrierPreset];
   const activeCatalog = useMemo(

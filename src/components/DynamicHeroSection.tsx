@@ -24,6 +24,7 @@ interface DynamicHeroSectionProps {
     modes?: TransportModeId[],
     hashtag?: HeroHashtag
   ) => void;
+  resetSignal?: number;
 }
 
 export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
@@ -31,10 +32,17 @@ export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
   collapsed,
   onToggleCollapse,
   onStartDiagnosticFromHero,
+  resetSignal = 0,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [failedVideos, setFailedVideos] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (resetSignal === 0) return;
+    setActiveIndex(0);
+    setPaused(false);
+  }, [resetSignal]);
 
   const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
   const activeSlide = slides[safeIndex];

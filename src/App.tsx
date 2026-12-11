@@ -20,6 +20,7 @@ import { AuthModal } from './components/AuthModal';
 import { MyPageModal } from './components/MyPageModal';
 import { AdminConsole } from './components/AdminConsole';
 import { ChecklistReceiptModal } from './components/ChecklistReceiptModal';
+import { RouteMapModal } from './components/RouteMapModal';
 import {
   FALLBACK_CATALOG_PRODUCTS,
   LOCAL_CONVERSION_NODES,
@@ -114,6 +115,8 @@ function StorefrontApp() {
   const [authOpen, setAuthOpen] = useState(false);
   const [myPageOpen, setMyPageOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [routeMapOpen, setRouteMapOpen] = useState(false);
+  const [homeResetSignal, setHomeResetSignal] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -560,11 +563,64 @@ function StorefrontApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSoftHomeReset = () => {
+    const activeProducts = products.length > 0 ? products : FALLBACK_CATALOG_PRODUCTS;
+    const activeLocals =
+      localConversions.length > 0 ? localConversions : LOCAL_CONVERSION_NODES;
+    const resetPlan = buildCourseChecklistPlan({
+      destination: '부산',
+      duration: '1박 2일',
+      theme: '카페 & 맛집',
+      companion: '친구·연인',
+      modes: ['train', 'walk'],
+      products: activeProducts,
+      localConversions: activeLocals,
+      extraProductIds: ['sling-messenger', 'hygiene-pouch'],
+    });
+
+    setRoute('store');
+    if (window.location.hash) {
+      window.location.hash = '';
+    }
+
+    // Close any open modals or drawers without wiping cart or user auth
+    setDetailProduct(null);
+    setCartOpen(false);
+    setCheckoutOpen(false);
+    setAuthOpen(false);
+    setMyPageOpen(false);
+    setReceiptOpen(false);
+    setRouteMapOpen(false);
+
+    // Reset hero, transport modes, trip context, and 3-split checklist to clean initial state
+    setHeroCollapsed(false);
+    setPendingHeroAction(null);
+    setSelectedModes(['train', 'walk']);
+    setTripContext({
+      destination: '부산',
+      duration: '1박 2일',
+      theme: '카페 & 맛집',
+      companion: '친구·연인',
+      loadPercent: 0,
+    });
+    setCarrierPreset(resetPlan.suggestedCarrier);
+    setHaveItems(resetPlan.haveItems);
+    setBuyItems(resetPlan.buyItems);
+    setLocalItems(resetPlan.localItems);
+    setUncheckedKeys([]);
+    setSaveFeedback(null);
+
+    setHomeResetSignal((prev) => prev + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('초기 상담 화면으로 돌아왔습니다. (장바구니·로그인 유지)');
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <HeaderBar
         activeRoute={route}
         onNavigateRoute={handleNavigateRoute}
+        onResetHome={handleSoftHomeReset}
         banners={banners}
         cartCount={cartCount}
         onOpenCart={() => setCartOpen(true)}
@@ -600,6 +656,8 @@ function StorefrontApp() {
                 setSelectedModes(applyModes);
               }
             }}
+            onOpenRouteMap={() => setRouteMapOpen(true)}
+            resetSignal={homeResetSignal}
           />
 
           <DynamicHeroSection
@@ -608,6 +666,7 @@ function StorefrontApp() {
             onToggleCollapse={() => setHeroCollapsed((v) => !v)}
             onStartDiagnosticFromHero={handleStartDiagnosticFromHero}
             onTriggerChatPromptFromHero={handleTriggerChatPromptFromHero}
+            resetSignal={homeResetSignal}
           />
 
           {/* Main Chatbot-Centric Split Workspace */}
@@ -638,11 +697,13 @@ function StorefrontApp() {
                   onApplyLocalConversion={(node) => handleApplyLocalConversion(node)}
                   onOpenMyPage={() => setMyPageOpen(true)}
                   onOpenReceiptModal={() => setReceiptOpen(true)}
+                  onOpenRouteMap={() => setRouteMapOpen(true)}
                   onTrackEvent={trackEvent}
                   externalAction={pendingHeroAction}
                   onChatStarted={() => setHeroCollapsed(true)}
                   onCompleteDiagnostic={handleCompleteDiagnostic}
                   onSyncChatResults={handleSyncChatResults}
+                  resetSignal={homeResetSignal}
                 />
               </div>
 
@@ -717,6 +778,7 @@ function StorefrontApp() {
                   savingChecklist={savingChecklist}
                   saveFeedback={saveFeedback}
                   onOpenReceiptModal={() => setReceiptOpen(true)}
+                  resetSignal={homeResetSignal}
                 />
               </div>
             </div>
@@ -847,6 +909,19 @@ function StorefrontApp() {
         onSaveChecklist={handleSaveChecklist}
         savingChecklist={savingChecklist}
         saveFeedback={saveFeedback}
+      />
+
+      <RouteMapModal
+        open={routeMapOpen}
+        onClose={() => setRouteMapOpen(false)}
+        destination={tripContext.destination}
+        duration={tripContext.duration}
+        selectedModes={selectedModes}
+        constraints={constraints}
+        packMetrics={packMetrics}
+        localConversions={localConversions.length > 0 ? localConversions : LOCAL_CONVERSION_NODES}
+        localItems={localItems}
+        onApplyLocalConversion={(node) => handleApplyLocalConversion(node)}
       />
     </div>
   );
