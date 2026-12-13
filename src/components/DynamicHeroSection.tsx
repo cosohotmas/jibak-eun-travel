@@ -6,6 +6,7 @@ import {
   ChevronUp,
   ChevronDown,
   Compass,
+  Navigation,
 } from 'lucide-react';
 import type { HeroHashtag, HeroSlide, TransportModeId } from '../types/domain';
 
@@ -24,6 +25,7 @@ interface DynamicHeroSectionProps {
     modes?: TransportModeId[],
     hashtag?: HeroHashtag
   ) => void;
+  onOpenRouteMap?: () => void;
   resetSignal?: number;
 }
 
@@ -32,6 +34,7 @@ export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
   collapsed,
   onToggleCollapse,
   onStartDiagnosticFromHero,
+  onOpenRouteMap,
   resetSignal = 0,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -106,7 +109,17 @@ export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
                 {activeSlide.headline}
               </span>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0">
+              {onOpenRouteMap && (
+                <button
+                  type="button"
+                  onClick={onOpenRouteMap}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] cursor-pointer whitespace-nowrap"
+                >
+                  <Navigation className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
+                  <span>실지도 경로</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onStartDiagnosticFromHero(activeSlide)}
@@ -209,6 +222,9 @@ export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
                     transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-2"
                   >
+                    <p className="text-xs font-medium text-teal-300">
+                      실지도 구간별 이동 동선 · 최소 수하물 병목 진단 · 현지 조달 경량화
+                    </p>
                     <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-white leading-snug max-w-2xl text-balance">
                       {activeSlide.headline}
                     </h2>
@@ -218,8 +234,8 @@ export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
                   </motion.div>
                 </AnimatePresence>
 
-                {/* Single Primary CTA connected directly to Chatbot */}
-                <div className="pt-1">
+                {/* Primary CTA + Route Map Secondary CTA */}
+                <div className="pt-1 flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => onStartDiagnosticFromHero(activeSlide)}
@@ -228,6 +244,16 @@ export const DynamicHeroSection: React.FC<DynamicHeroSectionProps> = ({
                     <Compass className="w-4 h-4" />
                     <span>내 일정·짐 AI 점검 시작</span>
                   </button>
+                  {onOpenRouteMap && (
+                    <button
+                      type="button"
+                      onClick={onOpenRouteMap}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-slate-950/55 hover:bg-slate-900/75 backdrop-blur-sm text-white px-4 py-2.5 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap"
+                    >
+                      <Navigation className="w-4 h-4 text-teal-300" />
+                      <span>이동경로·병목 실지도</span>
+                    </button>
+                  )}
                 </div>
               </div>
 

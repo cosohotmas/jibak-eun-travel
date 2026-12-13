@@ -16,6 +16,8 @@ import {
   Search,
   MoreHorizontal,
   ReceiptText,
+  Navigation,
+  ArrowUpRight,
 } from 'lucide-react';
 import type {
   CarrierPresetKey,
@@ -24,12 +26,14 @@ import type {
   LocalConversionNode,
   PackingMetrics,
   StrictestConstraints,
+  TransportModeId,
 } from '../types/domain';
 import {
   CARRIER_CAPACITY,
   computePackingMetrics,
   evaluateProductUnified,
 } from '../lib/localRagEngine';
+import { buildRouteMapPlan } from '../lib/routeMapEngine';
 
 export type { CarrierPresetKey };
 
@@ -98,6 +102,10 @@ interface SummarySidePanelProps {
   savingChecklist: boolean;
   saveFeedback: string | null;
   onOpenReceiptModal?: () => void;
+  destination?: string;
+  duration?: string;
+  selectedModes?: TransportModeId[];
+  onOpenRouteMap?: (focusLegId?: string) => void;
   resetSignal?: number;
 }
 
@@ -125,6 +133,10 @@ export const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
   savingChecklist,
   saveFeedback,
   onOpenReceiptModal,
+  destination = '부산',
+  duration = '1박 2일',
+  selectedModes = ['train', 'walk'],
+  onOpenRouteMap,
   resetSignal = 0,
 }) => {
   const [activeTab, setActiveTab] = useState<'have' | 'buy' | 'local'>('buy');
@@ -154,6 +166,17 @@ export const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
   const activeCatalog = useMemo(
     () => products.filter((p) => p.active !== false),
     [products]
+  );
+
+  const routePlan = useMemo(
+    () =>
+      buildRouteMapPlan({
+        destination,
+        selectedModes,
+        constraints,
+        localConversions,
+      }),
+    [destination, selectedModes, constraints, localConversions]
   );
 
   const packMetrics = useMemo(
@@ -270,6 +293,71 @@ export const SummarySidePanel: React.FC<SummarySidePanelProps> = ({
 
   const panelContent = (
     <div className="space-y-4">
+      {/* Route Bottleneck Preview Mini-Card */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Navigation className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+              <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                이동경로 · 병목 프리뷰
+              </h3>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+              {routePlan.destinationLabel} · {duration} · 구간 클릭 시 실지도 포커스
+            </p>
+          </div>
+          {onOpenRouteMap && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenRouteMap();
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--brand-primary)]/40 bg-[var(--brand-tint)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white transition cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <span>실지도 열기</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+          {routePlan.legs.map((leg) => (
+            <button
+              key={leg.id}
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenRouteMap?.(leg.id);
+              }}
+              className="w-full py-2 flex items-center justify-between gap-2 text-left hover:bg-[var(--bg-elevated)] px-1.5 -mx-1.5 rounded-lg transition cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: leg.colorHex }}
+                />
+                <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                  {leg.order}. {leg.modeLabel.split('(')[0]}
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)] truncate hidden sm:inline">
+                  {leg.from.name.split(' (')[0]} → {leg.to.name.split(' (')[0]}
+                </span>
+              </div>
+              <span
+                className={`text-[11px] font-mono-num font-semibold shrink-0 whitespace-nowrap ${
+                  leg.isBottleneck ? 'text-[var(--status-warn)]' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {leg.strictLimitBadge}
+                {leg.isBottleneck ? ' · 병목' : ''}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Tetris Capacity Gauge */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex items-center justify-between gap-2 mb-3">

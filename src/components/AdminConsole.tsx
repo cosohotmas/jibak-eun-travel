@@ -30,6 +30,7 @@ import type {
   ActionCenterTask,
   AutomationRule,
   CatalogProduct,
+  DailyTrendSnapshot,
   FiveLogCategory,
   HeroClickStat,
   HeroSlide,
@@ -90,6 +91,7 @@ interface AdminConsoleProps {
   products?: CatalogProduct[];
   onOpenAuth?: () => void;
   onCatalogUpdated: () => void;
+  onTrendsUpdated?: (snapshot: DailyTrendSnapshot) => void;
 }
 
 export const AdminConsole: React.FC<AdminConsoleProps> = ({
@@ -97,6 +99,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   products: propProducts,
   onOpenAuth,
   onCatalogUpdated,
+  onTrendsUpdated,
 }) => {
   // Strictly in-memory token (never localStorage/sessionStorage)
   const [token, setToken] = useState<string | null>(null);
@@ -158,6 +161,11 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
   // Selected Graph Node inspection
   const [selectedNodeId, setSelectedNodeId] = useState<string>('reg-flight');
 
+  // Daily Trends Snapshot Status & Refresh
+  const [trendsStatus, setTrendsStatus] = useState<DailyTrendSnapshot | null>(null);
+  const [trendsRefreshing, setTrendsRefreshing] = useState(false);
+  const [trendsMessage, setTrendsMessage] = useState<string | null>(null);
+
   const fetchDashboard = useCallback(async (authToken: string) => {
     const res = await fetch('/api/admin/dashboard', {
       headers: { Authorization: `Bearer ${authToken}` },
@@ -169,7 +177,41 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     }
     const json = await res.json();
     setData(json);
+
+    try {
+      const tRes = await fetch('/api/trends/daily');
+      if (tRes.ok) {
+        const tJson = (await tRes.json()) as DailyTrendSnapshot;
+        setTrendsStatus(tJson);
+      }
+    } catch {
+      // Non-fatal
+    }
   }, []);
+
+  const handleRefreshDailyTrends = async () => {
+    if (!token) return;
+    setTrendsRefreshing(true);
+    setTrendsMessage(null);
+    try {
+      const res = await fetch('/api/admin/trends/refresh', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || '일일 추천 갱신 실패');
+      setTrendsStatus(json as DailyTrendSnapshot);
+      onTrendsUpdated?.(json as DailyTrendSnapshot);
+      setTrendsMessage(
+        `${json.dateKst} 기준 새로 수집 완료 (총 ${json.items?.length ?? 0}건)`
+      );
+      void fetchDashboard(token);
+    } catch (err) {
+      setTrendsMessage(err instanceof Error ? err.message : '갱신 중 오류가 발생했습니다.');
+    } finally {
+      setTrendsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     if (token) {
@@ -649,6 +691,63 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Daily Trends Source Health & Manual Refresh Panel */}
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                  일일 추천 여행지 파이프라인 현황 (관광공사 GW · 가이드북 · 뉴스 RSS)
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] font-mono-num">
+                  {trendsStatus
+                    ? `기준일 ${trendsStatus.dateKst} · 모드 ${trendsStatus.snapshotMode} · 총 ${trendsStatus.items.length}건`
+                    : '스냅샷 상태 조회 중...'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={trendsRefreshing}
+                onClick={() => void handleRefreshDailyTrends()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${trendsRefreshing ? 'animate-spin' : ''}`} />
+                <span>{trendsRefreshing ? '실시간 수집 중...' : '지금 즉시 갱신'}</span>
+              </button>
+            </div>
+
+            {trendsMessage && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--brand-primary)] font-medium">
+                {trendsMessage}
+              </div>
+            )}
+
+            {trendsStatus && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                {[
+                  { label: '한국관광공사 GW API', item: trendsStatus.sourceHealth.tourApi },
+                  { label: '여행가이드북 (15123631/v1)', item: trendsStatus.sourceHealth.guidebook },
+                  { label: 'Google News Korea RSS', item: trendsStatus.sourceHealth.newsRss },
+                ].map(({ label, item }) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[var(--text-primary)]">{label}</span>
+                      <span className="font-mono-num text-[11px] font-semibold text-[var(--brand-primary)]">
+                        {item.status} · {item.count}건
+                        {item.apiVersion ? ` (${item.apiVersion})` : ''}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                      {item.message}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Action Center + Funnel */}

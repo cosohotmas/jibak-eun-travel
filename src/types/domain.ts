@@ -338,4 +338,49 @@ export interface PackingMetrics {
   carrierEval: UnifiedEvaluationResult;
 }
 
+export type DailyTrendCategory = 'festival_spot' | 'agency_deal' | 'tv_broadcast';
+
+export type DailyTrendSourceStatus = 'ok' | 'missing_key' | 'partial' | 'error';
+
+export interface DailyTrendSourceHealthItem {
+  status: DailyTrendSourceStatus;
+  count: number;
+  apiVersion?: 'KorService2' | 'KorService1' | 'odcloud-v1' | 'rss';
+  message: string;
+}
+
+export interface DailyTrendItem {
+  id: string;
+  category: DailyTrendCategory;
+  destination: string;
+  regionScope: 'domestic' | 'overseas';
+  title: string;
+  summary: string;
+  sourceName: string;
+  sourceUrl: string;
+  publishedOrPeriodLabel: string;
+  guidebookTitle?: string;
+  guidebookUrl?: string;
+  imageUrl?: string;
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
+  suggestedModes: TransportModeId[];
+  suggestedDuration: string;
+  suggestedTheme: string;
+  verifiedSourceKind: 'tour_api_gw' | 'google_news_rss';
+}
+
+export interface DailyTrendSnapshot {
+  dateKst: string;
+  generatedAt: string;
+  snapshotMode: 'live' | 'cached' | 'stale-preserved';
+  items: DailyTrendItem[];
+  sourceHealth: {
+    tourApi: DailyTrendSourceHealthItem;
+    guidebook: DailyTrendSourceHealthItem;
+    newsRss: DailyTrendSourceHealthItem;
+  };
+}
 

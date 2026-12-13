@@ -21,6 +21,10 @@ import { MyPageModal } from './components/MyPageModal';
 import { AdminConsole } from './components/AdminConsole';
 import { ChecklistReceiptModal } from './components/ChecklistReceiptModal';
 import { RouteMapModal } from './components/RouteMapModal';
+import { RouteMapPanel } from './components/RouteMapPanel';
+import { DailyTrendsStrip } from './components/DailyTrendsStrip';
+import { registerDynamicDestinationGeo } from './lib/routeMapEngine';
+import { Maximize2, Navigation, Sparkles } from 'lucide-react';
 import {
   FALLBACK_CATALOG_PRODUCTS,
   LOCAL_CONVERSION_NODES,
@@ -36,6 +40,8 @@ import {
 import type {
   CartItem,
   CatalogProduct,
+  DailyTrendItem,
+  DailyTrendSnapshot,
   DiagnosticPreset,
   FactCitation,
   HeroHashtag,
@@ -75,6 +81,9 @@ function StorefrontApp() {
   const [evaluations, setEvaluations] = useState<
     Record<string, { status: 'pass' | 'caution' | 'exceeds'; note: string }>
   >({});
+  const [dailyTrendsSnapshot, setDailyTrendsSnapshot] = useState<DailyTrendSnapshot | null>(null);
+  const [dailyTrendsLoading, setDailyTrendsLoading] = useState<boolean>(true);
+  const [dailyTrendsError, setDailyTrendsError] = useState<string | null>(null);
 
   // Trip context + 3-Split Checklist Receipt + Cart
   const initialPlan = useMemo(
@@ -116,6 +125,8 @@ function StorefrontApp() {
   const [myPageOpen, setMyPageOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [routeMapOpen, setRouteMapOpen] = useState(false);
+  const [workspaceTab, setWorkspaceTab] = useState<'chat' | 'map'>('chat');
+  const [mapFocusRequest, setMapFocusRequest] = useState<{ legId: string; seq: number } | null>(null);
   const [homeResetSignal, setHomeResetSignal] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -177,9 +188,43 @@ function StorefrontApp() {
     }
   }, [applyLocalBootstrapFallback]);
 
+  const applyDailyTrendsSnapshot = useCallback((snap: DailyTrendSnapshot) => {
+    snap.items.forEach((item) => {
+      registerDynamicDestinationGeo(
+        item.destination,
+        item.coordinates,
+        item.regionScope === 'overseas'
+      );
+    });
+    setDailyTrendsSnapshot(snap);
+  }, []);
+
+  const fetchDailyTrends = useCallback(async () => {
+    setDailyTrendsLoading(true);
+    setDailyTrendsError(null);
+    try {
+      const res = await fetch('/api/trends/daily', {
+        headers: { Accept: 'application/json' },
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) {
+        throw new Error('일일 추천 여행지 피드를 불러올 수 없습니다.');
+      }
+      const data = (await res.json()) as DailyTrendSnapshot;
+      applyDailyTrendsSnapshot(data);
+    } catch (err) {
+      setDailyTrendsError(
+        err instanceof Error ? err.message : '일일 추천 여행지 연결이 일시적으로 지연되었습니다.'
+      );
+    } finally {
+      setDailyTrendsLoading(false);
+    }
+  }, [applyDailyTrendsSnapshot]);
+
   useEffect(() => {
     void fetchBootstrap();
-  }, [fetchBootstrap]);
+    void fetchDailyTrends();
+  }, [fetchBootstrap, fetchDailyTrends]);
 
   useEffect(() => {
     let cancelled = false;
@@ -264,7 +309,46 @@ function StorefrontApp() {
     []
   );
 
+  const handleSelectDailyTrend = useCallback(
+    (item: DailyTrendItem) => {
+      registerDynamicDestinationGeo(
+        item.destination,
+        item.coordinates,
+        item.regionScope === 'overseas'
+      );
+      setTripContext((prev) => ({
+        ...prev,
+        destination: item.destination,
+        duration: item.suggestedDuration || prev.duration,
+        theme: item.suggestedTheme || prev.theme,
+      }));
+      if (item.suggestedModes.length > 0) {
+        setSelectedModes(item.suggestedModes);
+      }
+      trackEvent({
+        type: 'daily_trend_select',
+        detail: `${item.destination} (${item.sourceName})`,
+      });
+      showToast(
+        `오늘의 추천 '${item.destination}'(${item.sourceName})을 규정·체크리스트·실지도에 적용했습니다.`
+      );
+      document.getElementById('workspace-shell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    [trackEvent]
+  );
+
+  const openRouteWorkspace = (focusLegId?: string) => {
+    setWorkspaceTab('map');
+    if (focusLegId) {
+      setMapFocusRequest({ legId: focusLegId, seq: Date.now() });
+    }
+    window.setTimeout(() => {
+      document.getElementById('workspace-shell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
   const handleStartDiagnosticFromHero = (slide: HeroSlide) => {
+    setWorkspaceTab('chat');
     if (slide.transportModes.length > 0) {
       setSelectedModes(slide.transportModes);
     }
@@ -279,7 +363,7 @@ function StorefrontApp() {
       kind: 'diagnostic',
       modes: slide.transportModes,
     });
-    document.getElementById('ai-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('workspace-shell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleTriggerChatPromptFromHero = (
@@ -289,6 +373,7 @@ function StorefrontApp() {
     modes?: TransportModeId[],
     hashtag?: HeroHashtag
   ) => {
+    setWorkspaceTab('chat');
     const nextModes = modes && modes.length > 0 ? modes : slide.transportModes;
     if (nextModes.length > 0) {
       setSelectedModes(nextModes);
@@ -311,7 +396,7 @@ function StorefrontApp() {
       prompt,
       modes: nextModes,
     });
-    document.getElementById('ai-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('workspace-shell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleToggleMode = (mode: TransportModeId) => {
@@ -591,6 +676,8 @@ function StorefrontApp() {
     setMyPageOpen(false);
     setReceiptOpen(false);
     setRouteMapOpen(false);
+    setWorkspaceTab('chat');
+    setMapFocusRequest(null);
 
     // Reset hero, transport modes, trip context, and 3-split checklist to clean initial state
     setHeroCollapsed(false);
@@ -638,6 +725,7 @@ function StorefrontApp() {
           products={products.length > 0 ? products : FALLBACK_CATALOG_PRODUCTS}
           onOpenAuth={() => setAuthOpen(true)}
           onCatalogUpdated={() => void fetchBootstrap()}
+          onTrendsUpdated={(snap) => applyDailyTrendsSnapshot(snap)}
         />
       ) : (
         <main className="flex-1">
@@ -656,7 +744,9 @@ function StorefrontApp() {
                 setSelectedModes(applyModes);
               }
             }}
-            onOpenRouteMap={() => setRouteMapOpen(true)}
+            dailyTrends={dailyTrendsSnapshot?.items || []}
+            onSelectDailyTrend={handleSelectDailyTrend}
+            onOpenRouteMap={() => openRouteWorkspace()}
             resetSignal={homeResetSignal}
           />
 
@@ -666,45 +756,117 @@ function StorefrontApp() {
             onToggleCollapse={() => setHeroCollapsed((v) => !v)}
             onStartDiagnosticFromHero={handleStartDiagnosticFromHero}
             onTriggerChatPromptFromHero={handleTriggerChatPromptFromHero}
+            onOpenRouteMap={() => openRouteWorkspace()}
             resetSignal={homeResetSignal}
           />
 
-          {/* Main Chatbot-Centric Split Workspace */}
-          <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 pb-8">
+          {/* Main Chatbot + Interactive Route Map Split Workspace */}
+          <section id="workspace-shell" className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 pb-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-8">
-                <ChatbotWorkspace
-                  selectedModes={selectedModes}
-                  constraints={constraints}
-                  carrierPreset={carrierPreset}
-                  packMetrics={packMetrics}
-                  initialCitations={citations}
-                  presets={presets}
-                  rollCallItems={rollCallItems}
-                  products={products}
-                  tripContext={{ ...tripContext, loadPercent: packMetrics.loadPercent }}
-                  onUpdateTripContext={(patch, applyModes) => {
-                    setTripContext((prev) => ({ ...prev, ...patch }));
-                    if (applyModes && applyModes.length > 0) {
-                      setSelectedModes(applyModes);
+              <div className="lg:col-span-8 space-y-3">
+                {/* Workspace Mode Switcher */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5">
+                  <div className="flex items-center gap-1 flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceTab('chat')}
+                      className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
+                        workspaceTab === 'chat'
+                          ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>AI 컨시어지 대화</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceTab('map')}
+                      className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
+                        workspaceTab === 'map'
+                          ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                      }`}
+                    >
+                      <Navigation className="w-3.5 h-3.5 shrink-0" />
+                      <span>이동경로·규정 실지도</span>
+                      <span
+                        className={`hidden sm:inline font-mono-num text-[11px] ${
+                          workspaceTab === 'map' ? 'text-teal-100' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        · {tripContext.destination}
+                      </span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setRouteMapOpen(true)}
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--brand-primary)] transition cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
+                    <span>전체 화면 맵</span>
+                  </button>
+                </div>
+
+                {/* Keep Chatbot mounted so conversation state persists across tab switches */}
+                <div className={workspaceTab === 'chat' ? 'block' : 'hidden'}>
+                  <ChatbotWorkspace
+                    selectedModes={selectedModes}
+                    constraints={constraints}
+                    carrierPreset={carrierPreset}
+                    packMetrics={packMetrics}
+                    initialCitations={citations}
+                    presets={presets}
+                    rollCallItems={rollCallItems}
+                    products={products}
+                    tripContext={{ ...tripContext, loadPercent: packMetrics.loadPercent }}
+                    onUpdateTripContext={(patch, applyModes) => {
+                      setTripContext((prev) => ({ ...prev, ...patch }));
+                      if (applyModes && applyModes.length > 0) {
+                        setSelectedModes(applyModes);
+                      }
+                    }}
+                    onStartRollCallResult={handleRollCallResult}
+                    onQuickAddCart={(prod, vIdx, cIdx) =>
+                      handleAddToCart(prod, vIdx ?? 0, cIdx ?? 0, 1)
                     }
-                  }}
-                  onStartRollCallResult={handleRollCallResult}
-                  onQuickAddCart={(prod, vIdx, cIdx) =>
-                    handleAddToCart(prod, vIdx ?? 0, cIdx ?? 0, 1)
-                  }
-                  onSelectProduct={handleSelectProduct}
-                  onApplyLocalConversion={(node) => handleApplyLocalConversion(node)}
-                  onOpenMyPage={() => setMyPageOpen(true)}
-                  onOpenReceiptModal={() => setReceiptOpen(true)}
-                  onOpenRouteMap={() => setRouteMapOpen(true)}
-                  onTrackEvent={trackEvent}
-                  externalAction={pendingHeroAction}
-                  onChatStarted={() => setHeroCollapsed(true)}
-                  onCompleteDiagnostic={handleCompleteDiagnostic}
-                  onSyncChatResults={handleSyncChatResults}
-                  resetSignal={homeResetSignal}
-                />
+                    onSelectProduct={handleSelectProduct}
+                    onApplyLocalConversion={(node) => handleApplyLocalConversion(node)}
+                    onOpenMyPage={() => setMyPageOpen(true)}
+                    onOpenReceiptModal={() => setReceiptOpen(true)}
+                    onOpenRouteMap={() => openRouteWorkspace()}
+                    onTrackEvent={trackEvent}
+                    externalAction={pendingHeroAction}
+                    onChatStarted={() => setHeroCollapsed(true)}
+                    onCompleteDiagnostic={handleCompleteDiagnostic}
+                    onSyncChatResults={handleSyncChatResults}
+                    dailyTrends={dailyTrendsSnapshot?.items || []}
+                    resetSignal={homeResetSignal}
+                  />
+                </div>
+
+                {workspaceTab === 'map' && (
+                  <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+                    <RouteMapPanel
+                      active={workspaceTab === 'map'}
+                      embedded={true}
+                      onExpandModal={() => setRouteMapOpen(true)}
+                      focusRequest={mapFocusRequest}
+                      destination={tripContext.destination}
+                      duration={tripContext.duration}
+                      selectedModes={selectedModes}
+                      constraints={constraints}
+                      packMetrics={packMetrics}
+                      localConversions={
+                        localConversions.length > 0 ? localConversions : LOCAL_CONVERSION_NODES
+                      }
+                      localItems={localItems}
+                      onApplyLocalConversion={(node) => handleApplyLocalConversion(node)}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="lg:col-span-4">
@@ -722,6 +884,10 @@ function StorefrontApp() {
                   localConversions={localConversions.length > 0 ? localConversions : LOCAL_CONVERSION_NODES}
                   constraints={constraints}
                   tripSummaryText={`${tripContext.destination} · ${tripContext.duration}`}
+                  destination={tripContext.destination}
+                  duration={tripContext.duration}
+                  selectedModes={selectedModes}
+                  onOpenRouteMap={(focusLegId) => openRouteWorkspace(focusLegId)}
                   onAddCustomHaveItem={(text) =>
                     setHaveItems((prev) => (prev.includes(text) ? prev : [...prev, text]))
                   }
@@ -783,6 +949,14 @@ function StorefrontApp() {
               </div>
             </div>
           </section>
+
+          <DailyTrendsStrip
+            snapshot={dailyTrendsSnapshot}
+            loading={dailyTrendsLoading}
+            error={dailyTrendsError}
+            activeDestination={tripContext.destination}
+            onSelectTrend={handleSelectDailyTrend}
+          />
 
           <CatalogSection
             products={products}
@@ -914,6 +1088,7 @@ function StorefrontApp() {
       <RouteMapModal
         open={routeMapOpen}
         onClose={() => setRouteMapOpen(false)}
+        focusRequest={mapFocusRequest}
         destination={tripContext.destination}
         duration={tripContext.duration}
         selectedModes={selectedModes}

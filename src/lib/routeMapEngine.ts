@@ -395,8 +395,46 @@ const DESTINATION_SPECS: DestinationGeoSpec[] = [
   },
 ];
 
+const dynamicDestinationGeoMap = new Map<
+  string,
+  { lat: number; lng: number; isOverseas: boolean }
+>();
+
+export function registerDynamicDestinationGeo(
+  destination: string,
+  coords: { lat: number; lng: number },
+  isOverseas = false
+): void {
+  const key = destination.trim();
+  if (!key || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) return;
+  dynamicDestinationGeoMap.set(key, {
+    lat: coords.lat,
+    lng: coords.lng,
+    isOverseas,
+  });
+}
+
 function resolveDestinationSpec(destination: string): DestinationGeoSpec {
   const normalized = destination.trim();
+  const dynamic = dynamicDestinationGeoMap.get(normalized);
+  if (dynamic) {
+    return {
+      key: normalized,
+      isOverseas: dynamic.isOverseas,
+      hubName: dynamic.isOverseas ? `${normalized} 국제공항 거점` : `${normalized} 주요 역·터미널`,
+      hubKind: dynamic.isOverseas ? 'airport' : 'rail',
+      hubLat: dynamic.lat,
+      hubLng: dynamic.lng,
+      stayName: `${normalized} 추천 스팟·체류 권역`,
+      stayLat: Number((dynamic.lat + 0.008).toFixed(5)),
+      stayLng: Number((dynamic.lng + 0.009).toFixed(5)),
+      localSpotName: `${normalized} 물품보관함 · 편의점 조달`,
+      localLat: Number((dynamic.lat + 0.005).toFixed(5)),
+      localLng: Number((dynamic.lng + 0.006).toFixed(5)),
+      transitDuration: dynamic.isOverseas ? '약 2~5시간 (항공)' : '약 2~3시간',
+    };
+  }
+
   const exact = DESTINATION_SPECS.find(
     (d) => d.key === normalized || normalized.includes(d.key) || d.key.includes(normalized)
   );

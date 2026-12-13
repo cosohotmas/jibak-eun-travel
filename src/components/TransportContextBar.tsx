@@ -16,6 +16,7 @@ import {
 import { CARRIER_CAPACITY, detectCustomDestinationCourse } from '../lib/localRagEngine';
 import type {
   CarrierPresetKey,
+  DailyTrendItem,
   DiagnosticPreset,
   PackingMetrics,
   StrictestConstraints,
@@ -39,6 +40,8 @@ interface TransportContextBarProps {
   carrierPreset: CarrierPresetKey;
   onChangeCarrierPreset: (preset: CarrierPresetKey) => void;
   onUpdateTripContext: (patch: Partial<TripContextSummary>, applyModes?: TransportModeId[]) => void;
+  dailyTrends?: DailyTrendItem[];
+  onSelectDailyTrend?: (item: DailyTrendItem) => void;
   onOpenRouteMap?: () => void;
   resetSignal?: number;
 }
@@ -77,6 +80,8 @@ export const TransportContextBar: React.FC<TransportContextBarProps> = ({
   carrierPreset,
   onChangeCarrierPreset,
   onUpdateTripContext,
+  dailyTrends = [],
+  onSelectDailyTrend,
   onOpenRouteMap,
   resetSignal = 0,
 }) => {
@@ -231,7 +236,7 @@ export const TransportContextBar: React.FC<TransportContextBarProps> = ({
 
             {/* 2. 일정 · 목적지 · 테마 · 인원(동행) 설정 */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[var(--border-subtle)]">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="block text-[11px] font-bold text-[var(--text-secondary)]">
                   2-1. 목적지
                 </label>
@@ -244,20 +249,90 @@ export const TransportContextBar: React.FC<TransportContextBarProps> = ({
                   onChange={(e) => {
                     const val = e.target.value;
                     if (val === '__custom__') return;
+                    if (val.startsWith('__trend__:')) {
+                      const trendId = val.replace('__trend__:', '');
+                      const matchedTrend = dailyTrends.find((t) => t.id === trendId);
+                      if (matchedTrend) {
+                        if (onSelectDailyTrend) {
+                          onSelectDailyTrend(matchedTrend);
+                        } else {
+                          onUpdateTripContext(
+                            {
+                              destination: matchedTrend.destination,
+                              duration: matchedTrend.suggestedDuration,
+                              theme: matchedTrend.suggestedTheme,
+                            },
+                            matchedTrend.suggestedModes
+                          );
+                        }
+                      }
+                      return;
+                    }
                     const found = presets?.destinations.find((d) => d.label === val);
                     onUpdateTripContext({ destination: val }, found?.defaultModes);
                   }}
                   className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                 >
-                  {(presets?.destinations || []).map((d) => (
-                    <option key={d.id} value={d.label}>
-                      {d.label} ({d.sub})
-                    </option>
-                  ))}
+                  {dailyTrends.length > 0 && (
+                    <optgroup label="오늘의 일일 추천 (실출처 검증)">
+                      {dailyTrends.slice(0, 6).map((t) => (
+                        <option key={`opt-${t.id}`} value={`__trend__:${t.id}`}>
+                          [오늘추천] {t.destination} · {t.sourceName}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="기본 추천 권역">
+                    {(presets?.destinations || []).map((d) => (
+                      <option key={d.id} value={d.label}>
+                        {d.label} ({d.sub})
+                      </option>
+                    ))}
+                  </optgroup>
                   {!presets?.destinations.some((d) => d.label === tripContext.destination) && (
                     <option value="__custom__">{tripContext.destination} (직접 입력)</option>
                   )}
                 </select>
+
+                {dailyTrends.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    <span className="text-[10px] font-semibold text-[var(--brand-primary)] mr-0.5">
+                      오늘 추천:
+                    </span>
+                    {dailyTrends.slice(0, 4).map((t) => {
+                      const active = tripContext.destination === t.destination;
+                      return (
+                        <button
+                          key={`chip-${t.id}`}
+                          type="button"
+                          onClick={() => {
+                            if (onSelectDailyTrend) {
+                              onSelectDailyTrend(t);
+                            } else {
+                              onUpdateTripContext(
+                                {
+                                  destination: t.destination,
+                                  duration: t.suggestedDuration,
+                                  theme: t.suggestedTheme,
+                                },
+                                t.suggestedModes
+                              );
+                            }
+                          }}
+                          title={`${t.title} (${t.sourceName})`}
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold border transition cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                              : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
+                          }`}
+                        >
+                          {t.destination}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <div className="flex gap-1">
                   <input
                     type="text"

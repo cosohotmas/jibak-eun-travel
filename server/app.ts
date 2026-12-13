@@ -16,6 +16,7 @@ import {
   retrieveGroundedContext,
   storeRuntime,
 } from './knowledgeGraph.js';
+import { getDailyTrendsSnapshot } from './dailyTrends.js';
 import type {
   CatalogProduct,
   ChatRecommendationCard,
@@ -136,6 +137,43 @@ export function createApiApp(): express.Express {
       constraints,
       citations,
     });
+  });
+
+  // --- Daily Auto-Updating Travel Trends (TourAPI GW + Guidebook + Google News RSS) ---
+  app.get('/api/trends/daily', async (_req, res) => {
+    try {
+      const snapshot = await getDailyTrendsSnapshot();
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=43200');
+      res.json(snapshot);
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : '일일 추천 여행지 조회에 실패했습니다.',
+      });
+    }
+  });
+
+  app.get('/api/cron/daily-trends', async (req, res) => {
+    const cronSecret = process.env.CRON_SECRET?.trim();
+    if (cronSecret && req.headers.authorization !== `Bearer ${cronSecret}`) {
+      res.status(401).json({ error: 'Unauthorized cron request' });
+      return;
+    }
+    try {
+      const snapshot = await getDailyTrendsSnapshot({ forceRefresh: true });
+      storeRuntime.addLog(
+        'admin_audit',
+        'Daily Trends Cron',
+        `일일 추천 스냅샷 자동 갱신 (${snapshot.dateKst})`,
+        `총 ${snapshot.items.length}건 · GW=${snapshot.sourceHealth.tourApi.status} · RSS=${snapshot.sourceHealth.newsRss.status}`,
+        [],
+        'success'
+      );
+      res.json({ ok: true, dateKst: snapshot.dateKst, count: snapshot.items.length, sourceHealth: snapshot.sourceHealth });
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : '일일 추천 크론 갱신 실패',
+      });
+    }
   });
 
   // --- Knowledge Graph Regulation Engine ---
@@ -762,6 +800,25 @@ ${userMessage}
     task.status = task.status === 'open' ? 'resolved' : 'open';
     storeRuntime.addLog('admin_audit', 'Action Center', `액션 상태 변경: ${task.title} → ${task.status}`, '', [], 'success');
     res.json({ task });
+  });
+
+  app.post('/api/admin/trends/refresh', requireAdmin, async (_req, res) => {
+    try {
+      const snapshot = await getDailyTrendsSnapshot({ forceRefresh: true });
+      storeRuntime.addLog(
+        'admin_audit',
+        'Admin Console',
+        `일일 추천 여행지 수동 갱신 (${snapshot.dateKst})`,
+        `총 ${snapshot.items.length}건 · 공사=${snapshot.sourceHealth.tourApi.count}건 · RSS=${snapshot.sourceHealth.newsRss.count}건`,
+        [],
+        'success'
+      );
+      res.json(snapshot);
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : '일일 추천 여행지 갱신 실패',
+      });
+    }
   });
 
   app.post('/api/admin/copilot', requireAdmin, async (req, res) => {

@@ -17,6 +17,7 @@ import type {
   CarrierPresetKey,
   CatalogProduct,
   ChatMessage,
+  DailyTrendItem,
   DiagnosticPreset,
   FactCitation,
   LocalConversionNode,
@@ -133,6 +134,7 @@ interface ChatbotWorkspaceProps {
     recs: ChatMessage['recommendations'],
     locals: ChatMessage['localConversions']
   ) => void;
+  dailyTrends?: DailyTrendItem[];
   resetSignal?: number;
 }
 
@@ -159,6 +161,7 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
   onChatStarted,
   onCompleteDiagnostic,
   onSyncChatResults,
+  dailyTrends = [],
   resetSignal = 0,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -803,6 +806,42 @@ export const ChatbotWorkspace: React.FC<ChatbotWorkspaceProps> = ({
 
                   {msg.diagnosticPrompt.step === 'destination' && (
                     <div className="space-y-3">
+                      {dailyTrends.length > 0 && (
+                        <div>
+                          <div className="text-[11px] font-bold text-[var(--brand-primary)] mb-1.5">
+                            오늘의 검증 추천 여행지 (관광공사·뉴스 실출처)
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {dailyTrends.slice(0, 4).map((t) => (
+                              <button
+                                key={`diag-trend-${t.id}`}
+                                type="button"
+                                onClick={() =>
+                                  handleDiagnosticChoice(
+                                    'destination',
+                                    t.destination,
+                                    t.suggestedModes
+                                  )
+                                }
+                                className="text-left rounded-xl border border-[var(--brand-primary)]/40 bg-[var(--brand-tint)]/35 p-2 hover:border-[var(--brand-primary)] transition cursor-pointer"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-bold text-[var(--text-primary)]">
+                                    {t.destination}
+                                  </span>
+                                  <span className="text-[10px] font-mono-num text-[var(--text-muted)] shrink-0">
+                                    {t.sourceName} · {t.publishedOrPeriodLabel}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-[var(--text-secondary)] mt-0.5 truncate">
+                                  {t.title}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <div>
                         <div className="text-[11px] font-bold text-[var(--text-secondary)] mb-1.5">
                           국내 주요 권역
