@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 export type LiveLawStatus = 'live' | 'cached' | 'missing_key' | 'error';
 
 export interface LiveLawRecord {
@@ -13,6 +16,52 @@ export interface LiveLawRecord {
   detailUrl?: string;
   fetchedAt: string;
   message: string;
+}
+
+interface SnapshotRecord {
+  sourceId: string;
+  lawQuery: string;
+  lawName: string;
+  lawId: string;
+  mst: string;
+  effectiveDate: string;
+  promulgationDate: string;
+  detailUrl: string;
+}
+
+interface LawSnapshotFile {
+  capturedAt: string;
+  records: Record<string, SnapshotRecord>;
+}
+
+function loadVerifiedSnapshot(): LawSnapshotFile | null {
+  try {
+    const filePath = path.resolve(process.cwd(), 'server', 'lawSnapshot.json');
+    if (!fs.existsSync(filePath)) return null;
+    return JSON.parse(fs.readFileSync(filePath, 'utf8')) as LawSnapshotFile;
+  } catch {
+    return null;
+  }
+}
+
+function buildSnapshotFallback(target: LawTargetConfig, reason: string): LiveLawRecord | null {
+  const snap = loadVerifiedSnapshot();
+  const rec = snap?.records?.[target.sourceId];
+  if (!rec || !snap) return null;
+  return {
+    sourceId: target.sourceId,
+    lawQuery: target.lawQuery,
+    status: 'cached',
+    verified: true,
+    lawName: rec.lawName,
+    lawId: rec.lawId,
+    mst: rec.mst,
+    effectiveDate: rec.effectiveDate,
+    promulgationDate: rec.promulgationDate,
+    detailUrl: rec.detailUrl || target.fallbackUrl,
+    fetchedAt: `${snap.capturedAt} (검증 스냅샷)`,
+    message: `법제처 API 검증 스냅샷 사용 중 (${snap.capturedAt} 기준 · ${reason})`,
+  };
 }
 
 interface LawTargetConfig {
@@ -83,6 +132,8 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
     });
 
     if (!res.ok) {
+      const snapFallback = buildSnapshotFallback(target, `실시간 호출 HTTP ${res.status}`);
+      if (snapFallback) return snapFallback;
       return {
         sourceId: target.sourceId,
         lawQuery: target.lawQuery,
@@ -107,6 +158,8 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
       json = JSON.parse(rawText);
     } catch {
       const safeSnippet = rawText.slice(0, 180).replaceAll(ocKey, '[REDACTED]').replace(/\s+/g, ' ').trim();
+      const snapFallback = buildSnapshotFallback(target, '실시간 비JSON 응답');
+      if (snapFallback) return snapFallback;
       return {
         sourceId: target.sourceId,
         lawQuery: target.lawQuery,
@@ -127,6 +180,8 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
       const safeErr = rawErr
         ? rawErr.replaceAll(ocKey, '[REDACTED]').slice(0, 220)
         : `검색 결과에서 "${target.lawQuery}" 법령을 찾지 못했습니다.`;
+      const snapFallback = buildSnapshotFallback(target, '실시간 호출은 등록된 고정 IP 필요');
+      if (snapFallback) return snapFallback;
       return {
         sourceId: target.sourceId,
         lawQuery: target.lawQuery,
@@ -141,8 +196,8 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
     const relativeLink = exact.법령상세링크?.trim();
     const detailUrl = relativeLink
       ? relativeLink.startsWith('http')
-        ? relativeLink
-        : `https://www.law.go.kr${relativeLink.replace(/&OC=[^&]*/i, '')}`
+        ? relativeLink.replace(/([?&])OC=[^&]*&?/gi, '$1').replace(/[?&]$/, '')
+        : `https://www.law.go.kr${relativeLink.replace(/([?&])OC=[^&]*&?/gi, '$1').replace(/[?&]$/, '')}`
       : target.fallbackUrl;
 
     return {
@@ -166,6 +221,8 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
         : err instanceof Error
         ? `법제처 API 호출 실패: ${err.message}`
         : '법제처 API 호출 실패';
+    const snapFallback = buildSnapshotFallback(target, msg);
+    if (snapFallback) return snapFallback;
     return {
       sourceId: target.sourceId,
       lawQuery: target.lawQuery,
@@ -188,7 +245,8 @@ export async function getLiveLawVerificationMap(options?: {
     const fetchedAt = nowKstString();
     const missingMap: Record<string, LiveLawRecord> = {};
     for (const t of LAW_TARGETS) {
-      missingMap[t.sourceId] = {
+      const snapFallback = buildSnapshotFallback(t, 'LAW_API_OC 미설정');
+      missingMap[t.sourceId] = snapFallback || {
         sourceId: t.sourceId,
         lawQuery: t.lawQuery,
         status: 'missing_key',
@@ -206,7 +264,7 @@ export async function getLiveLawVerificationMap(options?: {
   if (!options?.forceRefresh && isFresh) {
     const out: Record<string, LiveLawRecord> = {};
     for (const [k, v] of Object.entries(cachedMap)) {
-      out[k] = v.verified ? { ...v, status: 'cached' } : v;
+      out[k] = v.verified && v.status === 'live' ? { ...v, status: 'cached' } : v;
     }
     return out;
   }

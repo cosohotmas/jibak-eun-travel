@@ -1,0 +1,54 @@
+{
+  "capturedAt": "2026-12-14",
+  "source": "open.law.go.kr DRF lawSearch.do (resultCode: 00)",
+  "records": {
+    "src-law-road39": {
+      "sourceId": "src-law-road39",
+      "lawQuery": "도로교통법",
+      "lawName": "도로교통법",
+      "lawId": "001638",
+      "mst": "286419",
+      "effectiveDate": "2026-12-03",
+      "promulgationDate": "2026-06-02",
+      "promulgationNo": "21728",
+      "ministry": "경찰청",
+      "detailUrl": "https://www.law.go.kr/법령/도로교통법",
+      "relatedDecree": {
+        "lawName": "도로교통법 시행령",
+        "lawId": "003395",
+        "mst": "292037",
+        "effectiveDate": "2026-12-03",
+        "promulgationDate": "2026-12-01",
+        "promulgationNo": "36881"
+      }
+    },
+    "src-molit-flight": {
+      "sourceId": "src-molit-flight",
+      "lawQuery": "항공보안법",
+      "lawName": "항공보안법",
+      "lawId": "000088",
+      "mst": "283745",
+      "effectiveDate": "2026-02-27",
+      "promulgationDate": "2026-02-27",
+      "promulgationNo": "21414",
+      "ministry": "국토교통부",
+      "detailUrl": "https://www.law.go.kr/법령/항공보안법",
+      "relatedDecree": {
+        "lawName": "항공보안법 시행령",
+        "lawId": "009380",
+        "mst": "280295",
+        "effectiveDate": "2025-12-16",
+        "promulgationDate": "2025-12-16",
+        "promulgationNo": "35913"
+      },
+      "relatedRule": {
+        "lawName": "항공보안법 시행규칙",
+        "lawId": "009354",
+        "mst": "289877",
+        "effectiveDate": "2026-09-15",
+        "promulgationDate": "2026-09-15",
+        "promulgationNo": "01621"
+      }
+    }
+  }
+}
