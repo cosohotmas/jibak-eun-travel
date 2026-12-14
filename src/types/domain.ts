@@ -7,6 +7,8 @@ export type TransportModeId =
   | 'ship'
   | 'flight';
 
+export type RegulationSourceType = 'law_api_live' | 'official_terms_static' | 'safety_guideline';
+
 export interface OfficialSourceNode {
   id: string;
   name: string;
@@ -14,6 +16,10 @@ export interface OfficialSourceNode {
   standardTitle: string;
   verifiedDate: string;
   url: string;
+  sourceType?: RegulationSourceType;
+  liveStatus?: 'live' | 'cached' | 'missing_key' | 'error';
+  effectiveDate?: string;
+  liveMessage?: string;
 }
 
 export interface RegulationNode {
@@ -144,6 +150,10 @@ export interface FactCitation {
   fetchedAt: string;
   url: string;
   advisoryText: string;
+  sourceType?: RegulationSourceType;
+  liveStatus?: 'live' | 'cached' | 'missing_key' | 'error';
+  effectiveDate?: string;
+  liveMessage?: string;
 }
 
 export interface ChatRecommendationCard {

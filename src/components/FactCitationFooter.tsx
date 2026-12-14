@@ -8,6 +8,37 @@ interface FactCitationFooterProps {
   onSourceClick?: (sourceName: string, url: string) => void;
 }
 
+function getSourceBadge(c: FactCitation): { label: string; className: string } {
+  if (c.sourceType === 'law_api_live') {
+    if (c.liveStatus === 'live' || c.liveStatus === 'cached') {
+      return {
+        label: c.liveStatus === 'live' ? '법령 API 실시간' : '법령 API 캐시',
+        className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      };
+    }
+    if (c.liveStatus === 'error') {
+      return {
+        label: '법령 API 오류(기준표)',
+        className: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+      };
+    }
+    return {
+      label: '법령 API 미연결(기준표)',
+      className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    };
+  }
+  if (c.sourceType === 'safety_guideline') {
+    return {
+      label: '일반 안전 권고',
+      className: 'bg-slate-500/15 text-slate-700 dark:text-slate-300',
+    };
+  }
+  return {
+    label: '공식 약관 기준표',
+    className: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  };
+}
+
 export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
   citations,
   uncertaintyNotice,
@@ -21,7 +52,7 @@ export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
         <div className="mb-2 flex items-start gap-2 rounded-lg bg-amber-500/10 px-2.5 py-2 text-[var(--status-warn)]">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            지식 그래프에 등록되지 않은 개별 항공사·특수 운송 조건은 임의로 추측하지 않으며, 등록된 공식 기준 범위만 안내했습니다. 탑승 전 운송사 원문을 반드시 확인해 주세요.
+            등록되지 않은 개별 항공사·특수 운송 조건은 임의로 추측하지 않으며, 등록된 기준 범위만 안내했습니다. 탑승 전 운송사 원문을 반드시 확인해 주세요.
           </span>
         </div>
       )}
@@ -29,31 +60,39 @@ export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
         <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
           <ShieldCheck className="w-3.5 h-3.5 text-[var(--brand-accent)]" />
-          <span>Fact-First 공식 출처 검증</span>
+          <span>법령 API · 공식 약관 출처</span>
         </div>
         <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
-          API 조회: {citations[0].fetchedAt}
+          조회: {citations[0].fetchedAt}
         </span>
       </div>
 
-      <div className="space-y-1">
-        {citations.map((c) => (
-          <div key={c.sourceName} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] leading-snug">
-              {c.sourceName} · 기준일 {c.verifiedDate}
-            </span>
-            <a
-              href={c.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => onSourceClick?.(c.sourceName, c.url)}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline"
-            >
-              공식 원문 확인
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-        ))}
+      <div className="space-y-1.5">
+        {citations.map((c) => {
+          const badge = getSourceBadge(c);
+          return (
+            <div key={c.sourceName} className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] leading-snug">
+                <span className={`px-1.5 py-0.5 rounded font-medium text-[10px] ${badge.className}`}>
+                  {badge.label}
+                </span>
+                <span>
+                  {c.sourceName} · {c.effectiveDate ? `시행일 ${c.effectiveDate}` : `기준일 ${c.verifiedDate}`}
+                </span>
+              </div>
+              <a
+                href={c.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onSourceClick?.(c.sourceName, c.url)}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline"
+              >
+                공식 원문 확인
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          );
+        })}
       </div>
 
       <p className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">

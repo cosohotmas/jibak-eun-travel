@@ -17,11 +17,13 @@ import {
   storeRuntime,
 } from './knowledgeGraph.js';
 import { getDailyTrendsSnapshot } from './dailyTrends.js';
+import { getLiveLawVerificationMap } from './lawApi.js';
 import type {
   CatalogProduct,
   ChatRecommendationCard,
   HeroSlide,
   LocalConversionNode,
+  StrictestConstraints,
   TransportModeId,
 } from '../src/types/domain.js';
 
@@ -118,11 +120,51 @@ export function createApiApp(): express.Express {
     res.json({ ok: true, service: 'jibak-eun-travel', timestamp: new Date().toISOString() });
   });
 
+  async function applyLiveLawToConstraints(
+    constraints: StrictestConstraints,
+    options?: { forceRefresh?: boolean }
+  ): Promise<StrictestConstraints> {
+    const lawMap = await getLiveLawVerificationMap(options);
+    const enrichedSources = constraints.sources.map((src) => {
+      const live = lawMap[src.id];
+      if (!live) return src;
+      return {
+        ...src,
+        liveStatus: live.status,
+        effectiveDate: live.effectiveDate || src.effectiveDate,
+        liveMessage: live.message,
+        url: live.detailUrl || src.url,
+      };
+    });
+    const enrichedRegs = constraints.regulations.map((reg) => {
+      const updatedSrc = enrichedSources.find((s) => s.id === reg.source.id);
+      return updatedSrc ? { ...reg, source: updatedSrc } : reg;
+    });
+    return {
+      ...constraints,
+      sources: enrichedSources,
+      regulations: enrichedRegs,
+    };
+  }
+
   // --- Storefront Bootstrap ---
-  app.get('/api/store/bootstrap', (_req, res) => {
+  app.get('/api/store/bootstrap', async (_req, res) => {
     const defaultModes: TransportModeId[] = ['train', 'walk'];
-    const constraints = computeStrictestConstraints(defaultModes);
+    const rawConstraints = computeStrictestConstraints(defaultModes);
+    const constraints = await applyLiveLawToConstraints(rawConstraints);
     const citations = buildCitationsFromConstraints(constraints);
+    const lawMap = await getLiveLawVerificationMap();
+    const officialSources = OFFICIAL_SOURCES.map((src) => {
+      const live = lawMap[src.id];
+      if (!live) return src;
+      return {
+        ...src,
+        liveStatus: live.status,
+        effectiveDate: live.effectiveDate,
+        liveMessage: live.message,
+        url: live.detailUrl || src.url,
+      };
+    });
     const products = getLiveCatalogForGemini();
 
     res.json({
@@ -131,12 +173,41 @@ export function createApiApp(): express.Express {
       heroSlides: storeRuntime.heroSlides.filter((s) => s.active),
       presets: DIAGNOSTIC_PRESETS,
       rollCallItems: ROLL_CALL_ITEMS,
-      officialSources: OFFICIAL_SOURCES,
+      officialSources,
       localConversions: LOCAL_CONVERSION_NODES,
       transportLabels: TRANSPORT_MODE_LABELS,
       constraints,
       citations,
     });
+  });
+
+  // --- Real Korean Law API Verification Status (open.law.go.kr) ---
+  app.get('/api/regulations/verify', async (req, res) => {
+    try {
+      const forceRefresh = req.query.refresh === '1';
+      const lawMap = await getLiveLawVerificationMap({ forceRefresh });
+      const sources = OFFICIAL_SOURCES.map((src) => {
+        const live = lawMap[src.id];
+        return {
+          ...src,
+          liveStatus: live?.status,
+          effectiveDate: live?.effectiveDate,
+          liveMessage: live?.message,
+          url: live?.detailUrl || src.url,
+        };
+      });
+      res.json({
+        ok: true,
+        lawApiConfigured: Boolean(process.env.LAW_API_OC?.trim()),
+        verifiedLaws: lawMap,
+        sources,
+        checkedAt: new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }),
+      });
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : '법제처 법령 검증 조회에 실패했습니다.',
+      });
+    }
   });
 
   // --- Daily Auto-Updating Travel Trends (TourAPI GW + Guidebook + Google News RSS) ---
@@ -177,9 +248,10 @@ export function createApiApp(): express.Express {
   });
 
   // --- Knowledge Graph Regulation Engine ---
-  app.post('/api/graph/constraints', (req, res) => {
+  app.post('/api/graph/constraints', async (req, res) => {
     const modes = sanitizeModes(req.body?.modes);
-    const constraints = computeStrictestConstraints(modes);
+    const rawConstraints = computeStrictestConstraints(modes);
+    const constraints = await applyLiveLawToConstraints(rawConstraints);
     const citations = buildCitationsFromConstraints(constraints);
     const catalog = getLiveCatalogForGemini();
     const evaluations: Record<string, { status: 'pass' | 'caution' | 'exceeds'; note: string }> = {};
@@ -212,7 +284,8 @@ export function createApiApp(): express.Express {
       const context = req.body?.context ?? {};
       const historyInput = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
 
-      const { constraints, candidateProducts, relevantLocals } = retrieveGroundedContext(userMessage, modes);
+      const { constraints: rawConstraints, candidateProducts, relevantLocals } = retrieveGroundedContext(userMessage, modes);
+      const constraints = await applyLiveLawToConstraints(rawConstraints);
       const citations = buildCitationsFromConstraints(constraints);
       const liveCatalog = getLiveCatalogForGemini();
 
