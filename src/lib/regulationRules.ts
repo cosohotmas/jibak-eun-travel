@@ -133,7 +133,7 @@ export interface EvaluateModesInput {
 
 export interface ModeEvaluationOutput {
   status: 'pass' | 'caution' | 'exceeds';
-  badgeLabel: '규정적합' | '규정주의' | '규격초과' | '확인필요' | '참고, 운송사 확인';
+  badgeLabel: '규정적합' | '규정주의' | '규격초과' | '확인필요' | '참고, 운송사 확인' | '참고, 항공사 확인';
   note: string;
 }
 
@@ -143,6 +143,7 @@ export function evaluateItemAgainstModes(input: EvaluateModesInput): ModeEvaluat
   const cautionReasons: string[] = [];
   let hasNeedsCheck = false;
   let hasCarrierRef = false;
+  let hasFlightRef = false;
 
   for (const mode of modes) {
     if (mode === 'subway') {
@@ -191,12 +192,12 @@ export function evaluateItemAgainstModes(input: EvaluateModesInput): ModeEvaluat
           cautionReasons.push('국내선/국제선 여부를 알려주세요 (액체 100ml·1L는 국제선에만 적용)');
         }
       }
-      // 항공사별 10kg·115cm는 통과 대신 "참고, 운송사 확인"
-      hasCarrierRef = true;
+      // 항공사별 10kg·115cm는 확정 한도가 아닌 참고값 -> "참고, 항공사 확인"
+      hasFlightRef = true;
       if (weightKg > 10 || sumCm > 115) {
-        cautionReasons.push('항공 기내 참고(10kg·115cm) 초과 가능, 운송사 확인');
+        cautionReasons.push('항공 기내 참고(10kg·115cm) 초과 가능, 항공사 확인');
       } else {
-        cautionReasons.push('항공 기내 10kg·115cm 참고, 운송사 확인');
+        cautionReasons.push('항공 기내 10kg·115cm 참고, 항공사 확인');
       }
     }
   }
@@ -217,7 +218,15 @@ export function evaluateItemAgainstModes(input: EvaluateModesInput): ModeEvaluat
     };
   }
 
-  if (hasCarrierRef) {
+  if (hasFlightRef && !hasCarrierRef) {
+    return {
+      status: 'caution',
+      badgeLabel: '참고, 항공사 확인',
+      note: cautionReasons.join(' / '),
+    };
+  }
+
+  if (hasCarrierRef || hasFlightRef) {
     return {
       status: 'caution',
       badgeLabel: '참고, 운송사 확인',

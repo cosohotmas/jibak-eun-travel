@@ -650,16 +650,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <div className="text-xs text-[var(--text-muted)]">총 매출 (누적+실시간)</div>
+              <div className="text-xs text-[var(--text-muted)]">총 매출 (샘플 데이터 + 메모리 집계)</div>
               <div className="mt-1 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
                 {data.kpis.totalRevenue.toLocaleString()}원
               </div>
               <div className="mt-2 text-xs text-[var(--status-pass)]">
-                전일 {data.kpis.comparisons.vsYesterday} · 전월 {data.kpis.comparisons.vsLastMonth} · 전년 {data.kpis.comparisons.vsLastYear}
+                [샘플 데이터] 전일 {data.kpis.comparisons.vsYesterday} · 전월 {data.kpis.comparisons.vsLastMonth} · 전년 {data.kpis.comparisons.vsLastYear}
               </div>
             </div>
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <div className="text-xs text-[var(--text-muted)]">영업이익 (마진 31%)</div>
+              <div className="text-xs text-[var(--text-muted)]">영업이익 (샘플 데이터 · 마진 31%)</div>
               <div className="mt-1 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
                 {data.kpis.operatingProfit.toLocaleString()}원
               </div>
@@ -668,16 +668,16 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               </div>
             </div>
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <div className="text-xs text-[var(--text-muted)]">순이익 (22%)</div>
+              <div className="text-xs text-[var(--text-muted)]">순이익 (샘플 데이터 · 22%)</div>
               <div className="mt-1 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
                 {data.kpis.netProfit.toLocaleString()}원
               </div>
               <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                총 주문 건수 {data.kpis.totalOrders}건
+                총 주문 건수 {data.kpis.totalOrders}건 (샘플 데이터 포함)
               </div>
             </div>
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <div className="text-xs text-[var(--text-muted)] mb-2">시간별 매출 추이</div>
+              <div className="text-xs text-[var(--text-muted)] mb-2">시간별 매출 추이 (샘플 데이터)</div>
               <div className="flex items-end gap-1.5 h-16">
                 {data.kpis.hourlyRevenue.map((h) => (
                   <div key={h.label} className="flex-1 flex flex-col items-center gap-1">
@@ -753,7 +753,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           {/* Action Center + Funnel */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[var(--text-primary)]">액션 센터 (즉시 조치)</h2>
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">액션 센터 (샘플 데이터)</h2>
               {data.actionTasks.map((task) => (
                 <div
                   key={task.id}
@@ -782,7 +782,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
             </div>
 
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[var(--text-primary)]">대화 → 주문 전환 퍼널</h2>
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">대화 → 주문 전환 퍼널 (샘플 데이터)</h2>
               {[
                 { label: '챗봇 방문 세션', count: data.funnel.sessions },
                 { label: '4단계 여행 진단 완료', count: data.funnel.diagnosticDone },
@@ -811,7 +811,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           {/* Cohort & Product Quadrant */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-              <h2 className="text-sm font-bold text-[var(--text-primary)] mb-3">코호트 리텐션 & LTV</h2>
+              <h2 className="text-sm font-bold text-[var(--text-primary)] mb-3">코호트 리텐션 & LTV (샘플 데이터)</h2>
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-left">
@@ -1542,7 +1542,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
         <div className="space-y-6">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <h2 className="text-sm font-bold text-[var(--text-primary)] mb-3">
-              히어로 배너 · 해시태그 클릭 및 챗봇 유입 추적
+              히어로 배너 · 해시태그 클릭 및 챗봇 유입 추적 (초기값 샘플 데이터)
             </h2>
             <table className="w-full text-xs">
               <thead>
@@ -1583,7 +1583,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <h2 className="text-sm font-bold text-[var(--text-primary)] mb-3">
-              상품별 조회 · 장바구니 전환 · 현지전환 · 공식출처 클릭 추적
+              상품별 조회 · 장바구니 전환 · 현지전환 · 공식출처 클릭 추적 (초기값 샘플 데이터)
             </h2>
             <table className="w-full text-xs">
               <thead>
@@ -1632,7 +1632,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               </div>
               <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs">
                 <span className="font-mono-num text-[var(--text-muted)]">
-                  실행 {rule.executionsCount}회 · {rule.lastRunAt}
+                  실행 {rule.executionsCount}회 (샘플 데이터) · {rule.lastRunAt}
                 </span>
                 <button
                   type="button"
@@ -1655,7 +1655,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
       {activeTab === 'logs' && (
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-[var(--text-primary)]">5대 통합 운영 로그</h2>
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">5대 통합 운영 로그 (초기 시드 샘플 데이터 포함)</h2>
             <div className="flex flex-wrap gap-1.5">
               {[
                 { id: 'all', label: '전체' },

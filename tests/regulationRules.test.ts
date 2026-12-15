@@ -105,15 +105,24 @@ runTest('철도 + 지하철 동시 선택 → 확인필요 (통과 아님)', () 
   assert.equal(clientC.hasUnverifiedMode, true);
 });
 
-// 6. Carrier-specific reference (flight / ship) → "참고, 운송사 확인"
-runTest('항공·연안여객선: 통과 대신 "참고, 운송사 확인" 표시', () => {
+// 6. Carrier-specific reference (flight / ship) → "참고, 항공사 확인" / "참고, 운송사 확인"
+runTest('항공·연안여객선: 참고값 표시 및 확정 한도 null 검증', () => {
   const flightRes = evaluateItemAgainstModes({
     modes: ['flight'],
     weightKg: 5,
     sumCm: 100,
     flightScope: 'domestic',
   });
-  assert.equal(flightRes.badgeLabel, '참고, 운송사 확인');
+  assert.equal(flightRes.badgeLabel, '참고, 항공사 확인');
+
+  const flightServerC = computeStrictestConstraints(['flight']);
+  const flightClientC = computeStrictestTransitRule(['flight']);
+  assert.equal(flightServerC.maxWeightKg, null);
+  assert.equal(flightServerC.maxSumCm, null);
+  assert.equal(flightClientC.maxWeightKg, null);
+  assert.equal(flightClientC.maxSumCm, null);
+  assert.match(flightServerC.headlineSummary, /항공사 확인/);
+  assert.match(flightClientC.headlineSummary, /항공사 확인/);
 
   const shipRes = evaluateItemAgainstModes({
     modes: ['ship'],

@@ -20,6 +20,7 @@ export interface OfficialSourceNode {
   liveStatus?: 'live' | 'snapshot' | 'missing_key' | 'error';
   effectiveDate?: string;
   liveMessage?: string;
+  extraLinks?: Array<{ label: string; url: string }>;
 }
 
 export interface RegulationNode {
@@ -158,6 +159,7 @@ export interface FactCitation {
   liveStatus?: 'live' | 'snapshot' | 'missing_key' | 'error';
   effectiveDate?: string;
   liveMessage?: string;
+  extraLinks?: Array<{ label: string; url: string }>;
 }
 
 export interface ChatRecommendationCard {
@@ -325,7 +327,7 @@ export type ComplianceStatus = 'pass' | 'caution' | 'exceeds';
 
 export interface UnifiedEvaluationResult {
   status: ComplianceStatus;
-  badgeLabel: '규정적합' | '규정주의' | '규격초과' | '확인필요' | '참고, 운송사 확인';
+  badgeLabel: '규정적합' | '규정주의' | '규격초과' | '확인필요' | '참고, 운송사 확인' | '참고, 항공사 확인';
   note: string;
 }
 

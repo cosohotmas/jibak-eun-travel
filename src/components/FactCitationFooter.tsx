@@ -60,7 +60,7 @@ export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
         <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
           <ShieldCheck className="w-3.5 h-3.5 text-[var(--brand-accent)]" />
-          <span>법령 API · 공식 약관 출처</span>
+          <span>참고 출처 · 확인일</span>
         </div>
         <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
           조회: {citations[0].fetchedAt}
@@ -77,19 +77,38 @@ export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
                   {badge.label}
                 </span>
                 <span>
-                  {c.sourceName} · {c.effectiveDate ? `시행일 ${c.effectiveDate}` : `기준일 ${c.verifiedDate}`}
+                  {c.sourceName} · {c.effectiveDate ? `시행일 ${c.effectiveDate}` : `확인일 ${c.verifiedDate}`}
                 </span>
               </div>
-              <a
-                href={c.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onSourceClick?.(c.sourceName, c.url)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline"
-              >
-                공식 원문 확인
-                <ExternalLink className="w-3 h-3" />
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                {c.url ? (
+                  <a
+                    href={c.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onSourceClick?.(c.sourceName, c.url)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline"
+                  >
+                    {c.sourceType === 'law_snapshot' ? '법령 메타데이터' : '원문 확인'}
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                ) : (
+                  <span className="text-[11px] text-[var(--text-muted)]">원문 링크 확인필요</span>
+                )}
+                {c.extraLinks?.map((extra) => (
+                  <a
+                    key={extra.url}
+                    href={extra.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onSourceClick?.(`${c.sourceName} - ${extra.label}`, extra.url)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--brand-primary)] hover:underline"
+                  >
+                    {extra.label}
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                ))}
+              </div>
             </div>
           );
         })}

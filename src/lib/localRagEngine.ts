@@ -21,21 +21,25 @@ import { evaluateItemAgainstModes } from './regulationRules';
 export const LOCAL_OFFICIAL_SOURCES: OfficialSourceNode[] = [
   {
     id: 'src-molit-flight',
-    name: '항공보안법(스냅샷) · 항공사 일반 기내 기준',
+    name: '항공보안법(법령 메타데이터) · 항공사 일반 기내 기준',
     agency: '국토교통부 · 항공사',
-    standardTitle: '국제선 액체류 100ml(1L 지퍼백) · 보조배터리(2026-04-20 시행: 1인 최대 2개·160Wh 이하·100Wh 초과 승인·기내 충전/사용 금지) · 항공사별 10kg·115cm 참고(운송사 확인)',
+    standardTitle: '국제선 액체류 100ml(1L 지퍼백) · 보조배터리(2026-04-20 시행: 1인 최대 2개·160Wh 이하·100Wh 초과 승인·기내 충전/사용 금지) · 항공사별 10kg·115cm 참고(항공사 확인)',
     verifiedDate: '2026-12-14',
     url: 'https://www.law.go.kr/법령/항공보안법',
     sourceType: 'law_snapshot',
-    liveMessage: '법령 정보 확인(수치 미검증), 2026-12-14 스냅샷',
+    liveMessage: '법령 메타데이터(수치 미검증), 2026-12-14 스냅샷',
+    extraLinks: [
+      { label: '액체류 기준', url: 'https://www.molit.go.kr/USR/policyTarget/dtl.jsp?idx=580' },
+      { label: '보조배터리 기준', url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148963434' },
+    ],
   },
   {
     id: 'src-korail-train',
-    name: '코레일 여객운송약관 · KTX 적용 근거 확인필요',
+    name: '코레일 여객운송약관 제22조(휴대품) · 중량·크기 세부기준 확인필요',
     agency: '한국철도공사(KORAIL)',
-    standardTitle: '32kg·158cm는 KTX 적용 근거 확인필요 (자동 판정 미사용)',
+    standardTitle: '제22조 휴대품 · 중량·크기 세부기준(32kg·158cm 등)은 확인필요 (자동 판정 미사용)',
     verifiedDate: '2026-12-13',
-    url: 'https://info.korail.com',
+    url: 'https://info.korail.com/crosseditor_u/binary/files/000001/%EC%97%AC%EA%B0%9D%EC%9A%B4%EC%86%A1%20%EC%95%BD%EA%B4%80%20%EB%B0%8F%20%EB%B6%80%EC%86%8D%20%EC%95%BD%EA%B4%80%20%EC%A0%84%EB%AC%B8.pdf',
     sourceType: 'manual_terms_unverified',
     liveMessage: '수동 입력, 원문 확인필요',
   },
@@ -53,9 +57,9 @@ export const LOCAL_OFFICIAL_SOURCES: OfficialSourceNode[] = [
     id: 'src-metro-subway',
     name: '서울 지하철 1~8호선 여객운송약관 제36조(휴대품의 제한)',
     agency: '서울교통공사',
-    standardTitle: '세 변 합 158cm 이상 또는 32kg 초과 시 제한',
+    standardTitle: '제36조: 세 변 합 158cm 이상 또는 32kg 초과 시 제한',
     verifiedDate: '2026-12-13',
-    url: 'https://www.seoulmetro.co.kr',
+    url: 'http://www.seoulmetro.co.kr/kr/page.do?menuIdx=528',
     sourceType: 'manual_terms_unverified',
     liveMessage: '수동 입력, 원문 확인필요',
   },
@@ -63,29 +67,29 @@ export const LOCAL_OFFICIAL_SOURCES: OfficialSourceNode[] = [
     id: 'src-kobus-bus',
     name: '고속버스 운송약관 제22조(시외버스 확인필요)',
     agency: '각 버스 운송사·터미널',
-    standardTitle: '10kg 이하 또는 부피 4만㎤ 미만 (시외버스 확인필요)',
+    standardTitle: '제22조: 10kg 이하 또는 부피 4만㎤ 미만 (시외버스 확인필요)',
     verifiedDate: '2026-12-13',
-    url: 'https://www.kobus.co.kr',
+    url: 'https://www.kobus.co.kr/cmn/HspdBusStplAgrm.do',
     sourceType: 'manual_terms_unverified',
     liveMessage: '수동 입력, 원문 확인필요',
   },
   {
     id: 'src-mof-ship',
-    name: '국내 연안여객선 일반 운송약관(선사별 확인필요)',
-    agency: '연안여객선사(해양수산부 소관)',
-    standardTitle: '15kg · 세 변 합 150cm 참고 (선사별 확인필요)',
+    name: '연안여객선 예시 선사 약관(이용 선사별 확인필요)',
+    agency: '예시 선사(해양수산부 소관)',
+    standardTitle: '15kg · 세 변 합 150cm 참고 (예시 선사 약관, 이용 선사별 확인필요)',
     verifiedDate: '2026-12-13',
-    url: 'https://www.mof.go.kr',
+    url: 'https://www.ulcruise.co.kr/contents/250/transit_clause_2022.pdf',
     sourceType: 'manual_terms_unverified',
     liveMessage: '수동 입력, 원문 확인필요',
   },
   {
     id: 'src-kspo-walk',
-    name: '도보·트레킹 배낭 안전 권고(체중 10% 내외 일반 기준)',
-    agency: '일반 안전 권고(비법정)',
-    standardTitle: '장거리 도보·트레킹 배낭 무게는 체중의 10% 이하 권장(체중 60kg 기준 약 6kg)',
+    name: '등산 일반 권고(체중 10% 내외 · 비법정)',
+    agency: '정책브리핑(등산 일반 권고)',
+    standardTitle: '등산 일반 권고: 배낭 무게는 체중의 10% 이하 권장 (6kg·105cm는 자체 설정값, 체중 60kg 가정)',
     verifiedDate: '2026-12-13',
-    url: 'https://www.kspo.or.kr',
+    url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148854582',
     sourceType: 'safety_guideline',
     liveMessage: '일반 권고(비법정)',
   },
@@ -96,15 +100,15 @@ export const LOCAL_REGULATION_NODES: RegulationNode[] = [
     id: 'reg-walk',
     transportMode: 'walk',
     modeLabel: '도보',
-    title: '장시간 도보 배낭 권장 6kg(체중 10% 기준 · 비법정)',
-    summary: '법령·약관이 아닌 일반 안전 권고로, 체중 60kg 성인 기준 6kg 이하 및 양손이 자유로운 배낭 구성을 권장합니다.',
+    title: '도보 배낭 6kg·105cm (자체 설정값 · 체중 60kg 가정)',
+    summary: '등산 일반 권고(체중 10% 이하)를 참고해 둔 자체 설정값(체중 60kg 가정, 6kg·105cm)이며 법령·약관 기준이 아닙니다.',
     maxWeightKg: 6,
     maxSumCm: 105,
-    maxDimensionsCm: '참고치 48×32×22',
+    maxDimensionsCm: '참고치 48×32×22 (자체 설정값)',
     maxLiquidMl: null,
     maxLiquidTotalMl: null,
     maxBatteryWh: null,
-    legalNote: '비법정 안전 권고(체중의 10% 이내 권장, 본인 체중에 맞게 조절 필요)',
+    legalNote: '비법정 등산 일반 권고 · 6kg/105cm는 자체 설정값(체중 60kg 가정)',
     sourceId: 'src-kspo-walk',
   },
   {
@@ -186,11 +190,11 @@ export const LOCAL_REGULATION_NODES: RegulationNode[] = [
     id: 'reg-flight',
     transportMode: 'flight',
     modeLabel: '항공(기내)',
-    title: '보조배터리 160Wh 이하(100Wh 초과 승인) · 국제선 액체 100ml · 10kg/115cm 참고',
-    summary: '보조배터리(2026-04-20 시행): 1인 최대 2개, 160Wh 이하, 100Wh 초과는 항공사 승인, 기내 충전·사용 금지. 액체 100ml·1L는 국제선에만 적용됩니다.',
-    maxWeightKg: 10,
-    maxSumCm: 115,
-    maxDimensionsCm: '10kg·115cm 참고(운송사 확인)',
+    title: '보조배터리 160Wh 이하(100Wh 초과 승인) · 국제선 액체 100ml · 기내 10kg/115cm 참고(항공사 확인)',
+    summary: '보조배터리(2026-04-20 시행): 1인 최대 2개, 160Wh 이하, 100Wh 초과는 항공사 승인, 기내 충전·사용 금지. 액체 100ml·1L는 국제선에만 적용됩니다. 10kg·115cm는 참고값으로 항공사 확인이 필요합니다.',
+    maxWeightKg: null,
+    maxSumCm: null,
+    maxDimensionsCm: '10kg·115cm 참고(항공사 확인)',
     maxLiquidMl: 100,
     maxLiquidTotalMl: 1000,
     maxBatteryWh: 160,
@@ -1106,8 +1110,18 @@ export function computeStrictestTransitRule(modesInput: TransportModeId[]): Stri
   const maxBatteryWh = batteryLimits.length ? Math.min(...batteryLimits) : null;
 
   const summaryParts = [
-    maxWeightKg !== null ? `최대 중량 ${maxWeightKg}kg` : '중량 확인필요',
-    maxSumCm !== null ? `세 변 합 ${maxSumCm}cm` : validModes.includes('bus') ? '버스 4만㎤ 미만' : '규격 확인필요',
+    maxWeightKg !== null
+      ? `최대 중량 ${maxWeightKg}kg`
+      : validModes.includes('flight')
+      ? '기내 중량 항공사 확인(10kg 참고)'
+      : '중량 확인필요',
+    maxSumCm !== null
+      ? `세 변 합 ${maxSumCm}cm`
+      : validModes.includes('bus')
+      ? '버스 4만㎤ 미만'
+      : validModes.includes('flight')
+      ? '기내 규격 항공사 확인(115cm 참고)'
+      : '규격 확인필요',
     maxLiquidMl !== null ? `국제선 액체 ${maxLiquidMl}ml` : null,
     maxBatteryWh !== null ? `배터리 ${maxBatteryWh}Wh 이하(100Wh 초과 승인)` : null,
     validModes.includes('car') ? '도로교통법 제39조' : null,
@@ -1139,8 +1153,9 @@ export function buildLocalCitations(constraints: StrictestConstraints): FactCita
     liveStatus: src.liveStatus,
     effectiveDate: src.effectiveDate,
     liveMessage: src.liveMessage,
+    extraLinks: src.extraLinks,
     advisoryText:
-      '법령 스냅샷(수치 미검증)과 수동 입력 약관/일반 권고를 구분해 표시합니다. 실제 탑승·출발 전 공식 운송사 원문을 최종 확인하세요.',
+      '법령 메타데이터(수치 미검증)와 수동 입력 약관/일반 권고를 구분해 표시합니다. 실제 탑승·출발 전 공식 운송사 원문을 최종 확인하세요.',
   }));
 }
 
