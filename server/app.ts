@@ -26,6 +26,10 @@ import type {
   StrictestConstraints,
   TransportModeId,
 } from '../src/types/domain.js';
+import {
+  formatEvidenceSummary,
+  verifyAndSanitizeAnswerNumbers,
+} from '../src/lib/regulationEvidence.js';
 
 const GEMINI_MODEL = 'gemini-4-hydrogen';
 
@@ -331,20 +335,25 @@ export function createApiApp(): express.Express {
 
       const systemInstruction = `당신은 '집밖은여행'의 지식 그래프·RAG 기반 스마트 여행 준비물 전문 어시스턴트입니다.
 [할루시네이션 절대 금지 원칙]
-1. 이동 수단별 규정 수치(kg, cm, ml, Wh, 도로교통법 제39조 등)는 반드시 아래 [지식 그래프 최소단위 규정]에 있는 값만 인용하세요. 없는 값이나 확인필요 항목을 추정해 기본값(20kg, 115cm 등)으로 채우지 말고 '확인필요'라고 명시하세요.
-2. 항공 액체 100ml·1L 지퍼백 규정은 국제선에만 적용됩니다. 사용자의 노선이 국내선인지 국제선인지 불분명하면 100ml 제한을 단정하지 말고 먼저 '국내선인가요, 국제선인가요?'라고 물어보세요.
-3. 보조배터리(2026-04-20 시행): 1인 최대 2개, 100Wh 이하 통과, 100Wh 초과~160Wh 항공사 승인 필요(주의), 160Wh 초과 반입 불가, 기내 충전·사용 금지.
-4. 고속버스 제22조는 '10kg 이하 또는 부피 4만㎤ 미만' OR 조건입니다(둘 중 하나만 충족하면 통과). 시외버스는 확인필요. 서울 지하철 1~8호선 제36조는 세 변 합 158cm 이상(>=) 또는 32kg 초과(>) 제한. 코레일(KTX) 32kg·158cm는 적용 근거 확인필요이므로 판정에 쓰지 마세요.
-5. 항공사별 10kg·115cm와 연안여객선 15kg·150cm는 '통과' 대신 '참고, 운송사 확인'으로 안내하세요. 선택한 이동수단 중 하나라도 기준이 null이면 '확인필요'로 안내하세요.
+1. 이동 수단별 규정 수치(kg, cm, ml, Wh, 도로교통법 제39조 등)는 반드시 아래 [지식 그래프 최소단위 규정] 및 [규정 근거 레코드]에 있는 값만 인용하세요. 없는 값이나 확인필요 항목을 추정해 기본값(20kg, 115cm 등)으로 채우지 말고 '확인필요'라고 명시하세요.
+2. 항공 액체 100ml·1L 지퍼백 규정은 국제선·환승에만 적용됩니다(국내선 적용 제외). 사용자의 노선이 국내선인지 국제선인지 불분명하면 100ml 제한을 단정하지 말고 먼저 '국내선인가요, 국제선인가요?'라고 물어보세요.
+3. 보조배터리: 1인 최대 2개, 160Wh 이하, 100Wh 초과는 항공사 승인(원문 확인 전 미검증), 기내 충전·사용 금지.
+4. 고속·시외버스 차내는 '세 변 합 115cm 이하 또는 10kg 미만' OR 조건입니다(둘 중 하나만 충족하면 통과). 하부 트렁크는 별도 항목으로 '세 변 합 160cm 이하 또는 30kg 미만' OR 조건입니다. 서울 지하철 1~8호선 제36조는 세 변 합 158cm 이상(>=) 또는 32kg 초과(>) 제한이며, 제35조 제1항 제7호(160Wh 초과 대용량 리튬배터리 금지, 2026-07-01 적용)를 함께 안내하세요. 철도 노선을 모르면 일반 기준(32kg 초과 또는 158cm 초과)을 적용하고 '동해선·대경선은 25kg·150cm'와 '코레일 약관 원문 대조 확인필요'를 함께 안내하세요.
+5. 항공사별 10kg·115cm와 연안여객선 15kg·150cm는 '통과' 대신 '참고, 운송사 확인'으로 안내하세요. 선택한 이동수단 중 하나라도 기준이 null이거나 근거 레코드가 미검증(unverified)이면 '확인필요' 또는 '기준 미검증'으로 안내하세요.
 6. 추천 상품 ID(recommendedProductIds)는 반드시 [실시간 카탈로그 후보]의 'id' 중에서만 1~3개 고르세요. 현지 구매·체험 전환 ID(localConversionIds)는 [현지 전환 노드]의 'id' 중에서만 0~2개 고르세요.
 7. 사용자가 '주문 조회', '배송', '운송장', '내 체크리스트'를 물으면 suggestOpenMyPage=true로 설정하고 마이페이지를 안내하세요.
 8. 한국어로 친절하고 간결하게 핵심 근거를 들어 설명하세요.`;
+
+      const evidenceSummary = formatEvidenceSummary(modes);
 
       const promptPayload = `
 [사용자 현재 여행 컨텍스트]
 - 선택 이동수단: ${modes.map((m) => TRANSPORT_MODE_LABELS[m]).join(', ')}
 - 가장 엄격한 최소규정 요약: ${constraints.headlineSummary}
 - 여행 정보: 목적지=${context.destination || '미정'}, 일정=${context.duration || '미정'}, 테마=${context.theme || '미정'}, 동행=${context.companion || '미정'}, 현재 적재율=${context.loadPercent ?? 0}%
+
+[규정 근거 레코드 (data/regulationEvidence.json 직접 렌더링)]
+${evidenceSummary}
 
 [지식 그래프 최소단위 규정]
 ${JSON.stringify(regsJson, null, 2)}
@@ -487,13 +496,20 @@ ${userMessage}
         );
       }
 
+      const rawAnswer = parsed.answer || '등록된 규정과 실시간 상품 정보를 기준으로 안내드립니다.';
+      const verification = verifyAndSanitizeAnswerNumbers(rawAnswer, modes);
+      const finalUncertainty =
+        Boolean(parsed.uncertaintyNotice) ||
+        verification.blockedNoVerifiedEvidence ||
+        verification.replacedCount > 0;
+
       res.json({
-        answer: parsed.answer || '등록된 규정과 실시간 상품 정보를 기준으로 안내드립니다.',
+        answer: verification.sanitized,
         recommendations: verifiedRecs,
         localConversions: verifiedLocals,
         citations,
         quickReplies: (parsed.quickReplies || []).slice(0, 3),
-        uncertaintyNotice: Boolean(parsed.uncertaintyNotice),
+        uncertaintyNotice: finalUncertainty,
         suggestOpenMyPage: Boolean(parsed.suggestOpenMyPage),
         constraints,
       });

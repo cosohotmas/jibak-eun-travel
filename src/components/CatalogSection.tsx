@@ -39,7 +39,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             규정 검증 트래블 스토어 전체 상품
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            선택된 이동 수단 기준({constraints?.headlineSummary || '표준 기준'}) 적합 여부를 실시간으로 표시합니다.
+            선택된 이동 수단 기준({constraints?.headlineSummary || '표준 기준'})의 기준 적합 여부를 표시합니다.
           </p>
         </div>
 

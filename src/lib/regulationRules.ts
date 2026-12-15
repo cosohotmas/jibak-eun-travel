@@ -1,81 +1,114 @@
 import type { CartItem, FlightScope, TransportModeId } from '../types/domain.js';
 
-export const BUS_MAX_WEIGHT_KG = 10;
-export const BUS_MAX_VOLUME_CM3 = 40000;
+export const BUS_CARRY_ON_SUM_CM = 115;
+export const BUS_CARRY_ON_WEIGHT_KG = 10;
+export const BUS_TRUNK_SUM_CM = 160;
+export const BUS_TRUNK_WEIGHT_KG = 30;
+export const RAIL_GENERAL_MAX_WEIGHT_KG = 32;
+export const RAIL_GENERAL_MAX_SUM_CM = 158;
+export const RAIL_BRANCH_MAX_WEIGHT_KG = 25;
+export const RAIL_BRANCH_MAX_SUM_CM = 150;
 export const SUBWAY_LIMIT_SUM_CM = 158;
 export const SUBWAY_MAX_WEIGHT_KG = 32;
+export const SUBWAY_MAX_BATTERY_WH = 160;
 export const FLIGHT_BATTERY_APPROVAL_THRESHOLD_WH = 100;
 export const FLIGHT_BATTERY_MAX_WH = 160;
 export const FLIGHT_BATTERY_MAX_COUNT = 2;
 export const FLIGHT_INTL_LIQUID_ML = 100;
 
-export function parseDimensionsVolumeCm3(dimensionsCm: string | null | undefined): number | null {
-  if (!dimensionsCm) return null;
-  const nums = dimensionsCm.match(/\d+(?:\.\d+)?/g);
-  if (!nums || nums.length < 3) return null;
-  const [a, b, c] = nums.slice(0, 3).map(Number);
-  if (![a, b, c].every((n) => Number.isFinite(n) && n > 0)) return null;
-  return Math.round(a * b * c);
-}
-
 export function evaluateBusCarryOn(params: {
   weightKg: number;
-  dimensionsCm?: string | null;
-  volumeCm3?: number | null;
-}): { status: 'pass' | 'caution' | 'exceeds'; note: string } {
-  const { weightKg } = params;
-  const vol =
-    typeof params.volumeCm3 === 'number' && Number.isFinite(params.volumeCm3)
-      ? params.volumeCm3
-      : parseDimensionsVolumeCm3(params.dimensionsCm);
-
-  if (weightKg <= BUS_MAX_WEIGHT_KG) {
+  sumCm: number;
+}): { status: 'pass' | 'exceeds'; note: string } {
+  const { weightKg, sumCm } = params;
+  if (sumCm <= BUS_CARRY_ON_SUM_CM || weightKg < BUS_CARRY_ON_WEIGHT_KG) {
     return {
       status: 'pass',
-      note: `고속버스 제22조 충족 (${weightKg}kg ≤ 10kg${vol !== null ? `, 부피 ${vol.toLocaleString()}㎤` : ''} · 시외버스 확인필요)`,
+      note: `고속·시외버스 차내 기준 충족 (합 ${sumCm}cm · ${weightKg}kg / 기준: 115cm 이하 또는 10kg 미만)`,
     };
   }
+  return {
+    status: 'exceeds',
+    note: `고속·시외버스 차내 기준 초과 (합 ${sumCm}cm > 115cm 및 ${weightKg}kg ≥ 10kg)`,
+  };
+}
 
-  if (vol !== null && vol < BUS_MAX_VOLUME_CM3) {
+export function evaluateBusTrunk(params: {
+  weightKg: number;
+  sumCm: number;
+}): { status: 'pass' | 'exceeds'; note: string } {
+  const { weightKg, sumCm } = params;
+  if (sumCm <= BUS_TRUNK_SUM_CM || weightKg < BUS_TRUNK_WEIGHT_KG) {
     return {
       status: 'pass',
-      note: `고속버스 제22조 충족 (${weightKg}kg > 10kg이나 부피 ${vol.toLocaleString()}㎤ < 40,000㎤ · 시외버스 확인필요)`,
+      note: `고속·시외버스 하부 트렁크 기준 충족 (합 ${sumCm}cm · ${weightKg}kg / 기준: 160cm 이하 또는 30kg 미만)`,
     };
   }
+  return {
+    status: 'exceeds',
+    note: `고속·시외버스 하부 트렁크 기준 초과 (합 ${sumCm}cm > 160cm 및 ${weightKg}kg ≥ 30kg)`,
+  };
+}
 
-  if (vol !== null && vol >= BUS_MAX_VOLUME_CM3) {
+export function evaluateRailCarryOn(params: {
+  weightKg: number;
+  sumCm: number;
+  line?: 'general' | 'donghae_daegyeong' | 'unknown';
+}): { status: 'pass' | 'exceeds'; note: string } {
+  const { weightKg, sumCm, line = 'unknown' } = params;
+  if (line === 'donghae_daegyeong') {
+    if (weightKg > RAIL_BRANCH_MAX_WEIGHT_KG || sumCm > RAIL_BRANCH_MAX_SUM_CM) {
+      return {
+        status: 'exceeds',
+        note: `동해선·대경선 휴대 불가 (${weightKg}kg · 합 ${sumCm}cm / 기준: 25kg·150cm 초과 제한 · 코레일 약관 원문 대조 확인필요)`,
+      };
+    }
+    return {
+      status: 'pass',
+      note: `동해선·대경선 기준 이내 (${weightKg}kg · 합 ${sumCm}cm / 코레일 약관 원문 대조 확인필요)`,
+    };
+  }
+  const branchNotice = line === 'unknown' ? ' · 동해선·대경선은 25kg·150cm' : '';
+  if (weightKg > RAIL_GENERAL_MAX_WEIGHT_KG || sumCm > RAIL_GENERAL_MAX_SUM_CM) {
     return {
       status: 'exceeds',
-      note: `고속버스 제22조 초과 (${weightKg}kg > 10kg 및 부피 ${vol.toLocaleString()}㎤ ≥ 40,000㎤ · 시외버스 확인필요)`,
+      note: `철도 일반 휴대 불가 (${weightKg}kg · 합 ${sumCm}cm / 기준: 32kg·158cm 초과 제한${branchNotice} · 코레일 약관 원문 대조 확인필요)`,
     };
   }
-
   return {
-    status: 'caution',
-    note: `고속버스 확인필요 (${weightKg}kg > 10kg · 부피 정보 없음, 40,000㎤ 미만 확인필요 · 시외버스 확인필요)`,
+    status: 'pass',
+    note: `철도 일반 기준 이내 (${weightKg}kg · 합 ${sumCm}cm${branchNotice} · 코레일 약관 원문 대조 확인필요)`,
   };
 }
 
 export function evaluateSubwayCarryOn(params: {
   weightKg: number;
   sumCm: number;
+  batteryWh?: number | null;
 }): { status: 'pass' | 'exceeds'; note: string } {
   const reasons: string[] = [];
   if (params.sumCm >= SUBWAY_LIMIT_SUM_CM) {
-    reasons.push(`세 변 합 ${params.sumCm}cm ≥ ${SUBWAY_LIMIT_SUM_CM}cm`);
+    reasons.push(`세 변 합 ${params.sumCm}cm ≥ ${SUBWAY_LIMIT_SUM_CM}cm (제36조)`);
   }
   if (params.weightKg > SUBWAY_MAX_WEIGHT_KG) {
-    reasons.push(`중량 ${params.weightKg}kg > ${SUBWAY_MAX_WEIGHT_KG}kg`);
+    reasons.push(`중량 ${params.weightKg}kg > ${SUBWAY_MAX_WEIGHT_KG}kg (제36조)`);
+  }
+  if (
+    params.batteryWh !== null &&
+    params.batteryWh !== undefined &&
+    params.batteryWh > SUBWAY_MAX_BATTERY_WH
+  ) {
+    reasons.push(`배터리 ${params.batteryWh}Wh > ${SUBWAY_MAX_BATTERY_WH}Wh (제35조 제1항 제7호, 2026-07-01 적용)`);
   }
   if (reasons.length > 0) {
     return {
       status: 'exceeds',
-      note: `서울 지하철 1~8호선 제36조 제한 (${reasons.join(', ')})`,
+      note: `서울 지하철 1~8호선 제한 (${reasons.join(', ')})`,
     };
   }
   return {
     status: 'pass',
-    note: `서울 지하철 1~8호선 제36조 기준 이내 (${params.weightKg}kg ≤ 32kg · 합 ${params.sumCm}cm < 158cm)`,
+    note: `서울 지하철 1~8호선 기준 이내 (${params.weightKg}kg ≤ 32kg · 합 ${params.sumCm}cm < 158cm · 배터리 160Wh 이하)`,
   };
 }
 
@@ -125,10 +158,10 @@ export interface EvaluateModesInput {
   weightKg: number;
   sumCm: number;
   dimensionsCm?: string | null;
-  volumeCm3?: number | null;
   liquidMl?: number | null;
   batteryWh?: number | null;
   flightScope?: FlightScope;
+  railLine?: 'general' | 'donghae_daegyeong' | 'unknown';
 }
 
 export interface ModeEvaluationOutput {
@@ -138,7 +171,7 @@ export interface ModeEvaluationOutput {
 }
 
 export function evaluateItemAgainstModes(input: EvaluateModesInput): ModeEvaluationOutput {
-  const { modes, weightKg, sumCm, dimensionsCm, volumeCm3, liquidMl, batteryWh, flightScope } = input;
+  const { modes, weightKg, sumCm, liquidMl, batteryWh, flightScope, railLine } = input;
   const exceedsReasons: string[] = [];
   const cautionReasons: string[] = [];
   let hasNeedsCheck = false;
@@ -147,19 +180,18 @@ export function evaluateItemAgainstModes(input: EvaluateModesInput): ModeEvaluat
 
   for (const mode of modes) {
     if (mode === 'subway') {
-      const r = evaluateSubwayCarryOn({ weightKg, sumCm });
+      const r = evaluateSubwayCarryOn({ weightKg, sumCm, batteryWh });
       if (r.status === 'exceeds') exceedsReasons.push(r.note);
     } else if (mode === 'bus') {
-      const r = evaluateBusCarryOn({ weightKg, dimensionsCm, volumeCm3 });
+      const r = evaluateBusCarryOn({ weightKg, sumCm });
       if (r.status === 'exceeds') exceedsReasons.push(r.note);
-      else if (r.status === 'caution') {
+    } else if (mode === 'train') {
+      const r = evaluateRailCarryOn({ weightKg, sumCm, line: railLine ?? 'unknown' });
+      if (r.status === 'exceeds') exceedsReasons.push(r.note);
+      else {
         hasNeedsCheck = true;
         cautionReasons.push(r.note);
       }
-      // 시외버스는 항상 확인필요 안내 포함
-    } else if (mode === 'train') {
-      hasNeedsCheck = true;
-      cautionReasons.push('철도(KTX) 32kg·158cm 적용 근거 확인필요');
     } else if (mode === 'car') {
       hasNeedsCheck = true;
       cautionReasons.push('자가용 고정 규격 수치 없음(확인필요 · 후사경 시야 확보)');

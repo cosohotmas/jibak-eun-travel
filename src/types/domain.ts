@@ -21,6 +21,7 @@ export interface OfficialSourceNode {
   effectiveDate?: string;
   liveMessage?: string;
   extraLinks?: Array<{ label: string; url: string }>;
+  mode?: TransportModeId;
 }
 
 export interface RegulationNode {
@@ -160,6 +161,7 @@ export interface FactCitation {
   effectiveDate?: string;
   liveMessage?: string;
   extraLinks?: Array<{ label: string; url: string }>;
+  mode?: TransportModeId;
 }
 
 export interface ChatRecommendationCard {

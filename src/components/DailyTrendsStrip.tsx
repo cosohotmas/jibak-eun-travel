@@ -171,7 +171,7 @@ export const DailyTrendsStrip: React.FC<DailyTrendsStripProps> = ({
           <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-4 text-center text-xs text-[var(--text-muted)]">
             {filter === 'festival_spot' && tourKeyMissing
               ? 'TOUR_API_KEY가 등록되면 한국관광공사 진행 중 축제·관광지 항목이 이 탭에 자동으로 채워집니다.'
-              : '현재 선택한 카테고리에서 검증된 원문 링크가 있는 추천 항목이 없습니다.'}
+              : '현재 선택한 카테고리에서 원문 링크가 있는 추천 항목이 없습니다.'}
           </div>
         )}
 

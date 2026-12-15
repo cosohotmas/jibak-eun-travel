@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, ShieldCheck, AlertCircle } from 'lucide-react';
 import type { FactCitation } from '../types/domain';
+import { getEvidenceByModes, isEvidenceStale } from '../lib/regulationEvidence';
 
 interface FactCitationFooterProps {
   citations: FactCitation[];
@@ -39,6 +40,27 @@ function getSourceBadge(c: FactCitation): { label: string; className: string } {
   };
 }
 
+function getEvidenceBadge(c: FactCitation): { label: string; className: string; stale: boolean } | null {
+  if (!c.mode) return null;
+  const records = getEvidenceByModes([c.mode]);
+  if (records.length === 0) return null;
+
+  const allVerified = records.every((r) => r.status === 'verified');
+  const stale = records.some((r) => isEvidenceStale(r.checkedAt));
+  if (allVerified) {
+    return {
+      label: '검증됨',
+      className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      stale,
+    };
+  }
+  return {
+    label: '기준 미검증',
+    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    stale,
+  };
+}
+
 export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
   citations,
   uncertaintyNotice,
@@ -70,12 +92,23 @@ export const FactCitationFooter: React.FC<FactCitationFooterProps> = ({
       <div className="space-y-1.5">
         {citations.map((c) => {
           const badge = getSourceBadge(c);
+          const evidenceBadge = getEvidenceBadge(c);
           return (
             <div key={c.sourceName} className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] leading-snug">
                 <span className={`px-1.5 py-0.5 rounded font-medium text-[10px] ${badge.className}`}>
                   {badge.label}
                 </span>
+                {evidenceBadge && (
+                  <span className={`px-1.5 py-0.5 rounded font-medium text-[10px] ${evidenceBadge.className}`}>
+                    {evidenceBadge.label}
+                  </span>
+                )}
+                {evidenceBadge?.stale && (
+                  <span className="px-1.5 py-0.5 rounded font-medium text-[10px] bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                    stale(90일 초과)
+                  </span>
+                )}
                 <span>
                   {c.sourceName} · {c.effectiveDate ? `시행일 ${c.effectiveDate}` : `확인일 ${c.verifiedDate}`}
                 </span>
