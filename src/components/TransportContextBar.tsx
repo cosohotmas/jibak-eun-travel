@@ -98,7 +98,11 @@ export const TransportContextBar: React.FC<TransportContextBarProps> = ({
   }, [resetSignal]);
 
   const modesSummary = selectedModes.map((m) => MODE_SHORT_LABEL[m]).join('+');
-  const maxWeightLabel = constraints ? `최대 ${constraints.maxWeightKg}kg` : '규정 계산중';
+  const maxWeightLabel = constraints
+    ? constraints.maxWeightKg !== null
+      ? `최대 ${constraints.maxWeightKg}kg`
+      : '중량 확인필요'
+    : '규정 계산중';
   const carrierShort = packMetrics?.carrierShortLabel || CARRIER_CAPACITY[carrierPreset].shortLabel;
 
   const isBusinessTheme =

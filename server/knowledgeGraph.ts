@@ -16,6 +16,7 @@ import type {
   StrictestConstraints,
   TransportModeId,
 } from '../src/types/domain.js';
+import { evaluateItemAgainstModes } from '../src/lib/regulationRules.js';
 
 export const TRANSPORT_MODE_LABELS: Record<TransportModeId, string> = {
   walk: '도보',
@@ -30,9 +31,9 @@ export const TRANSPORT_MODE_LABELS: Record<TransportModeId, string> = {
 export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
   {
     id: 'src-molit-flight',
-    name: '항공보안법(법제처 API) · 항공사 일반 기내 기준',
-    agency: '법제처 · 국토교통부',
-    standardTitle: '국제선 액체류 100ml(1L 지퍼백)·리튬배터리 100Wh 규정 및 일반 기내 수하물(10~12kg·115cm) 참고',
+    name: '항공보안법(스냅샷) · 항공사 일반 기내 기준',
+    agency: '국토교통부 · 항공사',
+    standardTitle: '국제선 액체류 100ml(1L 지퍼백) · 보조배터리(2026-04-20 시행: 1인 최대 2개·160Wh 이하·100Wh 초과 승인·기내 충전/사용 금지) · 항공사별 10kg·115cm 참고(운송사 확인)',
     verifiedDate: '2026-12-14',
     url: 'https://www.law.go.kr/법령/항공보안법',
     sourceType: 'law_snapshot',
@@ -40,9 +41,9 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
   },
   {
     id: 'src-korail-train',
-    name: '코레일 여객운송약관 제22조(휴대품) · KTX 선반 참고치',
+    name: '코레일 여객운송약관 · KTX 적용 근거 확인필요',
     agency: '한국철도공사(KORAIL)',
-    standardTitle: '일반 열차 휴대품 32kg 이하 · 세 변 합 158cm 이내 (KTX 선반 입구 유효 깊이 약 38cm 참고)',
+    standardTitle: '32kg·158cm는 KTX 적용 근거 확인필요 (자동 판정 미사용)',
     verifiedDate: '2026-12-13',
     url: 'https://info.korail.com',
     sourceType: 'manual_terms_unverified',
@@ -50,9 +51,9 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
   },
   {
     id: 'src-law-road39',
-    name: '법제처 국가법령정보센터 도로교통법 제39조 · 시행령 제22조',
+    name: '국가법령정보센터 도로교통법 제39조 · 시행령 제22조',
     agency: '경찰청 · 법제처',
-    standardTitle: '적재중량·용량 안전기준(화물차 최대적재량 110%, 후사경 시야 확보) 및 추락 방지 고정 의무',
+    standardTitle: '적재중량·용량 안전기준(후사경 시야 확보 및 추락 방지 고정 의무 · 승용차 고정 kg/cm 수치 없음)',
     verifiedDate: '2026-12-14',
     url: 'https://www.law.go.kr/법령/도로교통법',
     sourceType: 'law_snapshot',
@@ -60,9 +61,9 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
   },
   {
     id: 'src-metro-subway',
-    name: '서울교통공사 여객운송약관 제35조(휴대품의 제한)',
+    name: '서울 지하철 1~8호선 여객운송약관 제36조(휴대품의 제한)',
     agency: '서울교통공사',
-    standardTitle: '도시철도 휴대품 중량 32kg 이하 · 세 변 합 158cm 미만 기준',
+    standardTitle: '세 변 합 158cm 이상 또는 32kg 초과 시 제한',
     verifiedDate: '2026-12-13',
     url: 'https://www.seoulmetro.co.kr',
     sourceType: 'manual_terms_unverified',
@@ -70,9 +71,9 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
   },
   {
     id: 'src-kobus-bus',
-    name: '고속·시외버스 일반 운송약관 기준(노선별 상이 가능)',
+    name: '고속버스 운송약관 제22조(시외버스 확인필요)',
     agency: '각 버스 운송사·터미널',
-    standardTitle: '차내 휴대 10kg 미만(세 변 합 115cm 이하) · 하부 화물칸 일반 20~30kg(160cm 이하) 참고',
+    standardTitle: '10kg 이하 또는 부피 4만㎤ 미만 (시외버스 확인필요)',
     verifiedDate: '2026-12-13',
     url: 'https://www.kobus.co.kr',
     sourceType: 'manual_terms_unverified',
@@ -80,9 +81,9 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
   },
   {
     id: 'src-mof-ship',
-    name: '국내 연안여객선 일반 운송약관 기준(선사별 확인 필요)',
+    name: '국내 연안여객선 일반 운송약관(선사별 확인필요)',
     agency: '연안여객선사(해양수산부 소관)',
-    standardTitle: '국내 연안여객선 휴대품 일반 15kg 이하 · 세 변 합 150cm 이내 기준',
+    standardTitle: '15kg · 세 변 합 150cm 참고 (선사별 확인필요)',
     verifiedDate: '2026-12-13',
     url: 'https://www.mof.go.kr',
     sourceType: 'manual_terms_unverified',
@@ -135,75 +136,75 @@ export const REGULATION_NODES: RegulationNode[] = [
     id: 'reg-subway',
     transportMode: 'subway',
     modeLabel: '지하철',
-    title: '도시철도 휴대품 세 변 합 158cm 미만 · 32kg 이하',
-    summary: '서울교통공사 여객운송약관 제35조(휴대품의 제한)에 따라 세 변 합 158cm 이상 또는 32kg 초과 물품은 휴대가 제한됩니다.',
+    title: '서울 지하철 1~8호선 제36조: 세 변 합 158cm 이상 또는 32kg 초과 제한',
+    summary: '서울 지하철 1~8호선 제36조에 따라 세 변 합 158cm 이상(>=) 또는 중량 32kg 초과(>) 물품은 휴대가 제한됩니다.',
     maxWeightKg: 32,
     maxSumCm: 158,
     maxDimensionsCm: '세 변 합 158cm 미만',
     maxLiquidMl: null,
     maxLiquidTotalMl: null,
     maxBatteryWh: null,
-    legalNote: '제35조 예외: 휠체어, 유아차, 접이식 자전거(접은 상태) 등',
+    legalNote: '제36조 원문 확인필요',
     sourceId: 'src-metro-subway',
   },
   {
     id: 'reg-bus',
     transportMode: 'bus',
     modeLabel: '버스',
-    title: '고속·시외버스 차내 10kg(115cm) · 화물칸 20~30kg',
-    summary: '차내 휴대는 통상 10kg 미만(세 변 합 115cm 이하), 하부 화물칸은 운송사별로 20~30kg 미만(세 변 합 160cm 이하) 기준을 적용합니다.',
+    title: '고속버스 제22조: 10kg 이하 또는 부피 4만㎤ 미만 (시외버스 확인필요)',
+    summary: '고속버스는 중량 10kg 이하 또는 부피 4만㎤ 미만 중 하나만 충족하면 휴대 가능합니다. 시외버스는 확인필요입니다.',
     maxWeightKg: 10,
-    maxSumCm: 115,
-    maxDimensionsCm: '세 변 합 115cm 이하 (차내)',
+    maxSumCm: null,
+    maxDimensionsCm: '부피 40,000㎤ 미만 (시외버스 확인필요)',
     maxLiquidMl: null,
     maxLiquidTotalMl: null,
     maxBatteryWh: null,
-    legalNote: '운송회사·노선별 약관이 다를 수 있으므로 탑승 터미널·운송사 약관 확인 권장',
+    legalNote: '고속버스 제22조 기준 · 시외버스는 운송사별 확인필요',
     sourceId: 'src-kobus-bus',
   },
   {
     id: 'reg-train',
     transportMode: 'train',
     modeLabel: '철도(KTX·SRT)',
-    title: '휴대품 32kg · 158cm (KTX 상단 선반 깊이 약 38cm)',
-    summary: '코레일 여객운송약관 제22조 기준 일반 휴대품은 32kg 이하·세 변 합 158cm 이내이며, KTX 상단 선반 입구 유효 깊이는 약 38cm입니다.',
-    maxWeightKg: 32,
-    maxSumCm: 158,
-    maxDimensionsCm: '선반 깊이 약 38cm (대형은 보관대)',
+    title: 'KTX 적용 근거 확인필요 (32kg·158cm 판정 미사용)',
+    summary: '코레일 32kg·158cm 기준의 KTX 적용 근거는 확인필요 상태이므로 자동 판정에서 제외됩니다.',
+    maxWeightKg: null,
+    maxSumCm: null,
+    maxDimensionsCm: '확인필요',
     maxLiquidMl: null,
     maxLiquidTotalMl: null,
     maxBatteryWh: null,
-    legalNote: '코레일 여객운송약관 제22조(휴대품 2개 이내) · 24인치 이상은 객실 연결부 보관대 이용 권장',
+    legalNote: '코레일 32kg·158cm는 KTX 적용 근거 확인필요',
     sourceId: 'src-korail-train',
   },
   {
     id: 'reg-ship',
     transportMode: 'ship',
     modeLabel: '배(여객선)',
-    title: '국내 연안여객선 휴대품 일반 15kg · 세 변 합 150cm',
-    summary: '국내 연안여객선 일반 기준은 1개 15kg 이하·세 변 합 150cm 이내입니다. 국제(외항) 여객선은 선사별로 20kg/158cm 등 상이할 수 있습니다.',
+    title: '연안여객선 15kg · 세 변 합 150cm 참고 (선사별 확인필요)',
+    summary: '연안여객선 15kg·150cm는 참고치이며, 실제 기준은 예매 선사별로 확인필요합니다.',
     maxWeightKg: 15,
     maxSumCm: 150,
-    maxDimensionsCm: '세 변 합 150cm 이내',
+    maxDimensionsCm: '세 변 합 150cm (선사별 확인필요)',
     maxLiquidMl: null,
     maxLiquidTotalMl: null,
     maxBatteryWh: null,
-    legalNote: '선사·항로별 약관 차이(연안 vs 국제)가 크므로 예매 선사 약관 최종 확인 필요',
+    legalNote: '선사별 확인필요 (참고, 운송사 확인)',
     sourceId: 'src-mof-ship',
   },
   {
     id: 'reg-flight',
     transportMode: 'flight',
     modeLabel: '항공(기내)',
-    title: '기내 10kg(항공사 참고)·115cm · 국제선 액체 100ml · 배터리 100Wh',
-    summary: '보조배터리 100Wh 이하 위탁 금지·직접 소지 및 국제선 액체류 100ml(1L 지퍼백)는 공식 보안 기준이며, 크기(115cm)·무게(10~12kg)는 항공사별 약관입니다.',
+    title: '보조배터리 160Wh 이하(100Wh 초과 승인) · 국제선 액체 100ml · 10kg/115cm 참고',
+    summary: '보조배터리(2026-04-20 시행): 1인 최대 2개, 160Wh 이하, 100Wh 초과는 항공사 승인, 기내 충전·사용 금지. 액체 100ml·1L는 국제선에만 적용됩니다.',
     maxWeightKg: 10,
     maxSumCm: 115,
-    maxDimensionsCm: '55×40×20 (일반석 참고)',
+    maxDimensionsCm: '10kg·115cm 참고(운송사 확인)',
     maxLiquidMl: 100,
     maxLiquidTotalMl: 1000,
-    maxBatteryWh: 100,
-    legalNote: '액체류 100ml는 국제선 엄격 기준 · 기내 충전 금지/머리 위 선반 보관 금지 · 항공사별 무게 상이',
+    maxBatteryWh: 160,
+    legalNote: '보조배터리 기내 충전·사용 금지(1인 최대 2개) · 액체 100ml는 국제선 전용 · 크기/무게는 항공사 확인',
     sourceId: 'src-molit-flight',
   },
 ];
@@ -418,9 +419,9 @@ const INITIAL_CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'power-bank-10k',
     name: '기내 반입 10,000mAh 초슬림 보조배터리 (37Wh)',
     category: '전자·배터리',
-    shortTag: '항공 100Wh 이하 인증 · 절연 파우치',
+    shortTag: '37Wh (100Wh 이하 · 1인 최대 2개)',
     description:
-      '항공 기내 반입 기준(100Wh 이하)을 여유 있게 충족하는 37Wh 초슬림 알루미늄 보조배터리입니다.',
+      '2026-04-20 시행 기준(1인 최대 2개, 100Wh 이하 통과, 100Wh 초과~160Wh 항공사 승인, 기내 충전·사용 금지)을 충족하는 37Wh 초슬림 보조배터리입니다.',
     basePrice: 29000,
     originalPrice: 39000,
     costPrice: 13500,
@@ -436,8 +437,8 @@ const INITIAL_CATALOG_PRODUCTS: CatalogProduct[] = [
     variants: [
       {
         id: '10000mah',
-        label: '10,000mAh (37Wh) 기내 안전형',
-        specText: '37Wh · 0.21kg · 단자 절연 파우치 + C-to-C 케이블',
+        label: '10,000mAh (37Wh) 기내 반입형',
+        specText: '37Wh · 0.21kg · 1인 최대 2개 · 기내 충전·사용 금지',
         weightKg: 0.21,
         dimensionsCm: '14×7×1.4',
         sumCm: 22.4,
@@ -447,7 +448,7 @@ const INITIAL_CATALOG_PRODUCTS: CatalogProduct[] = [
       {
         id: '20000mah',
         label: '20,000mAh (74Wh) 장기 여행형',
-        specText: '74Wh · 0.36kg · 기내 100Wh 이하 통과 (1인 휴대)',
+        specText: '74Wh · 0.36kg · 100Wh 이하 · 1인 최대 2개 · 기내 충전·사용 금지',
         weightKg: 0.36,
         dimensionsCm: '15×7.5×2.5',
         sumCm: 25,
@@ -1073,8 +1074,8 @@ export const ROLL_CALL_ITEMS: RollCallItem[] = [
   },
   {
     id: 'rc-battery',
-    name: '기내 반입 보조배터리(100Wh 이하)',
-    question: '100Wh 이하 기준을 통과하고 단자 절연이 가능한 보조배터리가 있나요?',
+    name: '기내 반입 보조배터리(1인 최대 2개)',
+    question: '보조배터리는 2026-04-20 기준(1인 최대 2개, 100Wh 이하 통과 / 100Wh 초과~160Wh 승인, 기내 충전·사용 금지)을 확인하셨나요?',
     category: '전자·배터리',
     productId: 'power-bank-10k',
     localConversionId: 'local-luggage-locker',
@@ -1124,9 +1125,9 @@ export const DIAGNOSTIC_PRESETS: DiagnosticPreset = {
     { id: 'chuncheon', regionGroup: 'domestic', label: '춘천', sub: '근교·ITX·드라이브·호수', tip: 'ITX-청춘 열차·자가용 근교 코스로, 도로교통법 제39조 트렁크 고정 및 경량 패킹이 적합합니다.', defaultModes: ['train', 'car', 'walk'] },
     { id: 'daegu', regionGroup: 'domestic', label: '대구', sub: '도심·지하철·카페·야시장', tip: '대구 도시철도·KTX 연계 도심 코스로 개찰구 통과가 쉬운 20인치 이하 규격을 추천합니다.', defaultModes: ['train', 'subway', 'walk'] },
     { id: 'andong', regionGroup: 'domestic', label: '안동', sub: '하회마을·전통·버스·자가용', tip: '안동·하회마을 셔틀버스·자가용 이동이 많아 100cm 차내 가방과 자외선 차단 소품이 유용합니다.', defaultModes: ['car', 'bus', 'walk'] },
-    { id: 'jeju', regionGroup: 'domestic', label: '제주', sub: '항공·렌터카·배·올레길', tip: '기내 10kg·액체 100ml·배터리 100Wh 규정과 렌터카 도로교통법 제39조 안전 적재를 동시 확인해야 합니다.', defaultModes: ['flight', 'car', 'walk'] },
+    { id: 'jeju', regionGroup: 'domestic', label: '제주', sub: '항공·렌터카·배·올레길', tip: '항공 국내선 기내 수하물(10kg·115cm 참고, 운송사 확인)·보조배터리(1인 2개·160Wh 이하·기내 충전 금지)와 렌터카 도로교통법 제39조를 함께 확인하세요.', defaultModes: ['flight', 'car', 'walk'] },
     // 해외 권역 (8)
-    { id: 'japan', regionGroup: 'overseas', label: '일본', sub: '국제선·전철·도보 2만보', tip: '국제선 액체 100ml(1L 지퍼백)·100Wh 보조배터리 기준과 도심 전철 코인락커·도보 환승에 맞춘 초경량이 핵심입니다.', defaultModes: ['flight', 'subway', 'walk'] },
+    { id: 'japan', regionGroup: 'overseas', label: '일본', sub: '국제선·전철·도보 2만보', tip: '국제선 액체 100ml(1L 지퍼백)·보조배터리(1인 2개·100Wh 이하/초과~160Wh 승인·기내 충전 금지) 기준과 도심 전철 코인락커·도보 환승을 확인하세요.', defaultModes: ['flight', 'subway', 'walk'] },
     { id: 'southeast-asia', regionGroup: 'overseas', label: '동남아', sub: '항공·리조트·우기·드럭스토어', tip: '무거운 선크림·샤워용품은 현지 편의점·드럭스토어 조달로 전환하고, 방수 파우치와 초경량 우양산을 챙기세요.', defaultModes: ['flight', 'walk'] },
     { id: 'europe', regionGroup: 'overseas', label: '유럽', sub: '국제선·철도(유레일)·돌길', tip: '유럽 돌길·지하철 계단과 유레일 선반을 고려해 20인치 이하 캐빈핏 + RFID 지갑 + 코인세탁 전환을 권장합니다.', defaultModes: ['flight', 'train', 'walk'] },
     { id: 'taiwan-hk', regionGroup: 'overseas', label: '대만/홍콩/마카오', sub: '단거리 항공·MRT·야시장 도보', tip: '습한 날씨와 야시장 도보 동선이 길어 100ml 소분 키트, 휴대용 물티슈, 접이식 우양산이 필수입니다.', defaultModes: ['flight', 'subway', 'walk'] },
@@ -1138,14 +1139,14 @@ export const DIAGNOSTIC_PRESETS: DiagnosticPreset = {
   durations: [
     { id: 'day', label: '당일치기', factor: 0.55, tip: '28L 백팩이나 슬링백(6kg 이하)으로 두 손 가볍게 이동하는 초경량 동선을 추천합니다.' },
     { id: '1n2d', label: '1박 2일', factor: 0.75, tip: '18~20인치 캐빈핏 또는 28L 백팩에 1일분 여벌 의류·소분 세면 키트만 담으면 충분합니다.' },
-    { id: '2n3d', label: '2박 3일', factor: 1.0, tip: '20인치 캐리어(115cm)와 압축 패킹 큐브 4종으로 테트리스 적재율 75% 이하를 유지하세요.' },
+    { id: '2n3d', label: '2박 3일', factor: 1.0, tip: '20인치 캐리어와 압축 패킹 큐브 4종으로 테트리스 적재율 75% 이하를 유지하세요.' },
     { id: '3n4d', label: '3박 4일 이상', factor: 1.25, tip: '의류·타월 부피가 85%를 넘기기 쉬우므로 숙소 어메니티·현지 세탁 전환을 병행하세요.' },
-    { id: 'long', label: '장거리/해외 일정', factor: 1.45, tip: '장거리 비행·시차 대비 목베개·멀티 어댑터·수하물 저울과 100ml/100Wh 기내 규정 점검이 필수입니다.' },
+    { id: 'long', label: '장거리/해외 일정', factor: 1.45, tip: '장거리 비행·시차 대비 목베개·멀티 어댑터·수하물 저울과 국제선 액체 100ml·보조배터리 기준 점검을 권장합니다.' },
   ],
   themes: [
     { id: 'cafe', label: '카페 & 맛집', extraProductIds: ['sling-messenger', 'walking-sneakers', 'hygiene-pouch'], tip: '도보·대중교통 골목 이동이 잦아 초경량 슬링백과 휴대용 물티슈·워킹화가 유리합니다.' },
     { id: 'nature', label: '자연 & 바다 힐링', extraProductIds: ['sunscreen-tube', 'cap-sunglasses', 'hygiene-pouch'], tip: '자외선·바닷바람·습기에 대비한 50ml 선크림·편광 선글라스·방수 파우치가 핵심입니다.' },
-    { id: 'photo', label: '감성 사진 & 인생샷', extraProductIds: ['power-bank-10k', 'cap-sunglasses', 'folding-umbrella'], tip: '촬영으로 배터리 소모가 커서 기내 100Wh 통과 37Wh 보조배터리와 돌발 비 대비 우양산이 필수입니다.' },
+    { id: 'photo', label: '감성 사진 & 인생샷', extraProductIds: ['power-bank-10k', 'cap-sunglasses', 'folding-umbrella'], tip: '촬영으로 배터리 소모가 커서 100Wh 이하 37Wh 보조배터리(1인 2개·기내 충전 금지)와 우양산을 추천합니다.' },
     { id: 'history', label: '역사·문화', extraProductIds: ['travel-backpack', 'walking-sneakers', 'passport-wallet'], tip: '유적지·박물관 관람 동선이 길어 28L 도보 백팩과 티켓·신분증 오거나이저가 편리합니다.' },
     { id: 'business', label: '비즈니스·출장', extraProductIds: ['fast-charger', 'power-bank-10k', 'railbag-carrier'], tip: 'KTX·기내 빠른 출입을 위한 35W GaN 고속충전기, RFID 여권지갑, 20인치 캐빈핏 조합을 추천합니다.' },
   ],
@@ -1264,30 +1265,30 @@ class StoreRuntimeState {
     {
       id: 'hero-bus-flight',
       themeTag: '03. 버스 · 공항 · 해외 기내 규정',
-      headline: '기내 액체 100ml · 배터리 100Wh · 버스 100cm 기준 즉시 통과',
+      headline: '국제선 액체 100ml · 보조배터리 1인 2개 · 고속버스 10kg 또는 4만㎤',
       subtitle:
-        '공항 보안검색대와 고속버스 차내 수납 규정을 동시에 충족하는 검증된 스펙만 골라 담으세요.',
+        '보조배터리(2026-04-20 시행: 1인 2개·160Wh 이하·기내 충전 금지)와 고속버스 제22조 기준을 확인하세요.',
       imageUrl: '/assets/aistudio/hero_editorial_travel_store_1795249600525_5de0705c.jpg',
-      specBadges: ['기내 10kg · 115cm', '액체류 100ml', '배터리 100Wh'],
+      specBadges: ['국제선 액체 100ml', '배터리 1인 2개·160Wh', '고속버스 10kg 또는 4만㎤'],
       transportModes: ['bus', 'flight'],
       linkedPrompt:
-        '고속버스와 항공 기내 반입을 함께 이용하는데 액체 100ml, 리튬배터리 100Wh, 버스 차내 100cm 기준에 통과하는 준비물을 추천해줘',
+        '고속버스와 항공 기내 반입을 함께 이용하는데 보조배터리(1인 2개·160Wh 이하)와 고속버스 제22조(10kg 이하 또는 4만㎤ 미만) 기준에 맞는 준비물을 추천해줘',
       hashtags: [
         {
-          label: '#기내액체100ml',
-          prompt: '항공 기내 액체류 100ml·1L 투명 지퍼백 규정을 통과하는 세면 세트를 추천해줘',
+          label: '#국제선액체100ml',
+          prompt: '국제선 액체류 100ml·1L 투명 지퍼백 규정에 맞는 세면 세트를 추천해줘',
           modes: ['flight'],
           nodeId: 'reg-flight',
         },
         {
-          label: '#배터리100Wh',
-          prompt: '기내 반입 가능한 100Wh 이하 보조배터리와 단자 절연 기준이 궁금해',
+          label: '#보조배터리160Wh',
+          prompt: '보조배터리 2026-04-20 기준(1인 최대 2개, 100Wh 이하/초과~160Wh 승인, 기내 충전·사용 금지)을 알려줘',
           modes: ['flight', 'bus'],
           nodeId: 'power-bank-10k',
         },
         {
-          label: '#고속버스100cm',
-          prompt: '고속버스 차내 선반(10kg · 세 변 합 100cm)에 들어가는 가방을 추천해줘',
+          label: '#고속버스제22조',
+          prompt: '고속버스 제22조(10kg 이하 또는 부피 4만㎤ 미만) 기준에 맞는 가방을 추천해줘',
           modes: ['bus'],
           nodeId: 'reg-bus',
         },
@@ -1531,16 +1532,27 @@ export function computeStrictestConstraints(modesInput: TransportModeId[]): Stri
     .map((r) => r.legalNote)
     .filter((v): v is string => Boolean(v));
 
-  const maxWeightKg = weightLimits.length ? Math.min(...weightLimits) : 20;
-  const maxSumCm = sumLimits.length ? Math.min(...sumLimits) : 115;
+  const hasUnverifiedMode = regs.some(
+    (r) => r.maxWeightKg === null || (r.transportMode !== 'bus' && r.maxSumCm === null)
+  );
+  const maxWeightKg = hasUnverifiedMode
+    ? null
+    : weightLimits.length
+    ? Math.min(...weightLimits)
+    : null;
+  const maxSumCm = hasUnverifiedMode
+    ? null
+    : sumLimits.length
+    ? Math.min(...sumLimits)
+    : null;
   const maxLiquidMl = liquidLimits.length ? Math.min(...liquidLimits) : null;
   const maxBatteryWh = batteryLimits.length ? Math.min(...batteryLimits) : null;
 
   const summaryParts = [
-    `최대 중량 ${maxWeightKg}kg`,
-    `세 변 합 ${maxSumCm}cm`,
-    maxLiquidMl !== null ? `액체 ${maxLiquidMl}ml` : null,
-    maxBatteryWh !== null ? `배터리 ${maxBatteryWh}Wh` : null,
+    maxWeightKg !== null ? `최대 중량 ${maxWeightKg}kg` : '중량 확인필요',
+    maxSumCm !== null ? `세 변 합 ${maxSumCm}cm` : validModes.includes('bus') ? '버스 4만㎤ 미만' : '규격 확인필요',
+    maxLiquidMl !== null ? `국제선 액체 ${maxLiquidMl}ml` : null,
+    maxBatteryWh !== null ? `배터리 ${maxBatteryWh}Wh 이하(100Wh 초과 승인)` : null,
     validModes.includes('car') ? '도로교통법 제39조' : null,
   ].filter(Boolean);
 
@@ -1550,6 +1562,7 @@ export function computeStrictestConstraints(modesInput: TransportModeId[]): Stri
     maxSumCm,
     maxLiquidMl,
     maxBatteryWh,
+    hasUnverifiedMode,
     legalNotices,
     headlineSummary: summaryParts.join(' · '),
     regulations: regWithSources,
@@ -1570,7 +1583,7 @@ export function buildCitationsFromConstraints(constraints: StrictestConstraints)
     effectiveDate: src.effectiveDate,
     liveMessage: src.liveMessage,
     advisoryText:
-      '법령 API 연동 항목(도로교통법·항공보안법)과 내장 약관 기준표/안전 권고를 구분해 표시합니다. 실제 탑승·출발 전 공식 운송사 원문을 최종 확인하세요.',
+      '법령 스냅샷(수치 미검증)과 수동 입력 약관/일반 권고를 구분해 표시합니다. 실제 탑승·출발 전 공식 운송사 원문을 최종 확인하세요.',
   }));
 }
 
@@ -1578,43 +1591,16 @@ export function evaluateProductAgainstConstraints(
   product: CatalogProduct,
   constraints: StrictestConstraints
 ): { status: 'pass' | 'caution' | 'exceeds'; note: string } {
-  const exceedsReasons: string[] = [];
-  const cautionReasons: string[] = [];
-  if (product.sumCm > constraints.maxSumCm) {
-    exceedsReasons.push(`세 변 합 ${product.sumCm}cm > 이동수단 한도 ${constraints.maxSumCm}cm`);
-  }
-  if (product.weightKg > constraints.maxWeightKg) {
-    exceedsReasons.push(`단품 ${product.weightKg}kg > 한도 ${constraints.maxWeightKg}kg`);
-  }
-  if (constraints.maxLiquidMl !== null && product.liquidMl !== null && product.liquidMl > constraints.maxLiquidMl) {
-    exceedsReasons.push(`액체 ${product.liquidMl}ml > 기내 ${constraints.maxLiquidMl}ml`);
-  }
-  if (constraints.maxBatteryWh !== null && product.batteryWh !== null && product.batteryWh > constraints.maxBatteryWh) {
-    exceedsReasons.push(`배터리 ${product.batteryWh}Wh > ${constraints.maxBatteryWh}Wh`);
-  }
-
-  if (exceedsReasons.length > 0) {
-    return {
-      status: 'exceeds',
-      note: `규격초과 (${exceedsReasons.join(', ')}) — 현지 조달 또는 규격 조정 권장`,
-    };
-  }
-  if (product.sumCm > constraints.maxSumCm - 10 && product.category === '캐리어·가방') {
-    cautionReasons.push(`이동수단 최대(${constraints.maxSumCm}cm) 근접`);
-  }
-  if (constraints.maxWeightKg <= 6 && product.weightKg >= 2.0) {
-    cautionReasons.push(`도보 권장 6kg 중 ${product.weightKg}kg 차지`);
-  }
-  if (cautionReasons.length > 0) {
-    return {
-      status: 'caution',
-      note: `규정주의 (${cautionReasons.join(', ')}) · ${product.dimensionsCm}cm`,
-    };
-  }
-  return {
-    status: 'pass',
-    note: `이동수단 기준 통과 (${product.weightKg}kg · 합 ${product.sumCm}cm)`,
-  };
+  const res = evaluateItemAgainstModes({
+    modes: constraints.selectedModes,
+    weightKg: product.weightKg,
+    sumCm: product.sumCm,
+    dimensionsCm: product.dimensionsCm,
+    liquidMl: product.liquidMl,
+    batteryWh: product.batteryWh,
+    flightScope: constraints.flightScope ?? 'unknown',
+  });
+  return { status: res.status, note: res.note };
 }
 
 export function retrieveGroundedContext(userMessage: string, modes: TransportModeId[]) {

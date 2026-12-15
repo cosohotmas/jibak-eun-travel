@@ -38,12 +38,16 @@ export interface RegulationNode {
   sourceId: string;
 }
 
+export type FlightScope = 'domestic' | 'international' | 'unknown';
+
 export interface StrictestConstraints {
   selectedModes: TransportModeId[];
-  maxWeightKg: number;
-  maxSumCm: number;
+  maxWeightKg: number | null;
+  maxSumCm: number | null;
   maxLiquidMl: number | null;
   maxBatteryWh: number | null;
+  flightScope?: FlightScope;
+  hasUnverifiedMode?: boolean;
   legalNotices: string[];
   headlineSummary: string;
   regulations: Array<RegulationNode & { source: OfficialSourceNode }>;
@@ -321,7 +325,7 @@ export type ComplianceStatus = 'pass' | 'caution' | 'exceeds';
 
 export interface UnifiedEvaluationResult {
   status: ComplianceStatus;
-  badgeLabel: '규정적합' | '규정주의' | '규격초과';
+  badgeLabel: '규정적합' | '규정주의' | '규격초과' | '확인필요' | '참고, 운송사 확인';
   note: string;
 }
 
@@ -341,7 +345,7 @@ export interface PackingMetrics {
   totalUnits: number;
   loadPercent: number;
   estimatedPackWeight: number;
-  maxAllowedWeight: number;
+  maxAllowedWeight: number | null;
   weightOver: boolean;
   carrierExceedsMode: boolean;
   capacityWarn: boolean;

@@ -594,7 +594,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
             집밖은여행 통합 운영 대시보드 (#admin-console)
           </h1>
           <p className="text-xs text-[var(--text-muted)]">
-            챗봇 RAG 조회 · 클릭 추적 · 실제 Firestore 주문·물류 · 지식 그래프 실시간 연동
+            챗봇 RAG 조회 · 클릭 추적 · 실제 Firestore 주문·물류 · 지식 그래프(스냅샷/수동 기준) 연동
           </p>
         </div>
         <div className="flex items-center gap-2">

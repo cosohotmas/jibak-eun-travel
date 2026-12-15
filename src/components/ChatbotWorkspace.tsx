@@ -61,8 +61,8 @@ const RECOMMENDED_QUICK_PROMPTS: RecommendedQuickPrompt[] = [
   },
   {
     id: 'qp-bus-flight',
-    label: '고속버스+항공 기내(100ml·100Wh) 통과템',
-    prompt: '고속버스+항공 기내 반입(100ml·100Wh·100cm) 통과하는 준비물 골라줘',
+    label: '고속버스+항공 기내 규정 확인',
+    prompt: '고속버스(10kg 또는 4만㎤ 미만)+항공(보조배터리 1인 2개·국제선 액체 100ml) 기준에 맞는 준비물 골라줘',
     modes: ['bus', 'flight'],
   },
   {

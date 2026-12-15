@@ -982,7 +982,7 @@ function StorefrontApp() {
               지식 그래프·RAG 기반 AI 트래블 컨시어지
             </div>
             <div>
-              모든 규정 정보는 국토교통부·코레일·도로교통법 등 공식 출처를 조회하며, 실제 탑승 전 운송사 원문 확인을 권장합니다.
+              모든 규정 정보는 법령 스냅샷(수치 미검증)과 수동 입력 약관·일반 권고를 기준으로 안내하며, 실제 탑승 전 운송사 원문 확인이 필요합니다.
             </div>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)]">

@@ -568,7 +568,7 @@ export function buildRouteMapPlan(params: {
     lat: originPoint.lat,
     lng: originPoint.lng,
     note: hasFlight
-      ? '기내 보안검색(액체 100ml·배터리 100Wh) 및 수하물 규격 체크 포인트'
+      ? '기내 보안검색(국제선 액체 100ml·배터리 1인 2개/160Wh 이하) 및 수하물 참고 체크 포인트'
       : '승차 전 상단 선반(38cm)·차내 반입 규격 최종 점검 거점',
   };
 

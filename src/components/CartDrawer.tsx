@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
+import { evaluateCartBatteryLimit } from '../lib/regulationRules';
 import type { CartItem, StrictestConstraints } from '../types/domain';
 
 interface CartDrawerProps {
@@ -25,7 +26,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const subtotal = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   const totalWeight = Number(cart.reduce((acc, item) => acc + item.weightKg * item.qty, 0).toFixed(2));
-  const maxAllowed = constraints?.maxWeightKg ?? 10;
+  const maxAllowed = constraints?.maxWeightKg ?? null;
+  const batteryLimit = evaluateCartBatteryLimit(cart, constraints?.selectedModes ?? []);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50">
@@ -114,12 +116,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <span>담긴 총 중량</span>
             <span
               className={`font-mono-num font-bold ${
-                totalWeight > maxAllowed ? 'text-[var(--status-danger)]' : 'text-[var(--status-pass)]'
+                maxAllowed === null
+                  ? 'text-[var(--status-warn)]'
+                  : totalWeight > maxAllowed
+                  ? 'text-[var(--status-danger)]'
+                  : 'text-[var(--status-pass)]'
               }`}
             >
-              {totalWeight}kg / 최소규정 {maxAllowed}kg
+              {maxAllowed === null
+                ? `${totalWeight}kg / 기준 확인필요`
+                : `${totalWeight}kg / 최소규정 ${maxAllowed}kg`}
             </span>
           </div>
+          {batteryLimit.overLimit && batteryLimit.message && (
+            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-semibold text-[var(--status-danger)]">
+              {batteryLimit.message}
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-[var(--text-primary)]">총 결제 예정 금액</span>
             <span className="font-mono-num text-xl font-bold text-[var(--text-primary)]">

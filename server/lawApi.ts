@@ -141,7 +141,7 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
         verified: false,
         detailUrl: target.fallbackUrl,
         fetchedAt,
-        message: `법제처 API 응답 오류 (HTTP ${res.status})`,
+        message: `법령 스냅샷 조회(open.law.go.kr) 응답 오류 (HTTP ${res.status})`,
       };
     }
 
@@ -167,7 +167,7 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
         verified: false,
         detailUrl: target.fallbackUrl,
         fetchedAt,
-        message: `법제처 API 비JSON 응답: ${safeSnippet || '응답 본문 없음'}`,
+        message: `법령 스냅샷 조회(open.law.go.kr) 비JSON 응답: ${safeSnippet || '응답 본문 없음'}`,
       };
     }
 
@@ -189,7 +189,7 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
         verified: false,
         detailUrl: target.fallbackUrl,
         fetchedAt,
-        message: `법제처 API 응답: ${safeErr}`,
+        message: `법령 스냅샷 조회(open.law.go.kr) 응답: ${safeErr}`,
       };
     }
 
@@ -217,10 +217,10 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
   } catch (err) {
     const msg =
       err instanceof Error && err.name === 'AbortError'
-        ? '법제처 API 응답 시간 초과 (6초)'
+        ? '법령 스냅샷 조회(open.law.go.kr) 응답 시간 초과 (6초)'
         : err instanceof Error
-        ? `법제처 API 호출 실패: ${err.message}`
-        : '법제처 API 호출 실패';
+        ? `법령 스냅샷 조회(open.law.go.kr) 실패: ${err.message}`
+        : '법령 스냅샷 조회(open.law.go.kr) 실패';
     const snapFallback = buildSnapshotFallback(target, msg);
     if (snapFallback) return snapFallback;
     return {
