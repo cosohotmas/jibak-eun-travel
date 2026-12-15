@@ -442,18 +442,24 @@ export const KnowledgeGraphMap: React.FC<KnowledgeGraphMapProps> = ({
               })}
             </div>
 
-            {/* Column 2: API 출처 · 공식 원문 */}
+            {/* Column 2: 참고 출처 */}
             <div className="space-y-2.5">
               <div className="pb-1">
                 <div className="text-xs font-bold text-[var(--text-primary)]">
-                  2. API 출처 · 공식 원문
+                  2. 참고 출처
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)]">
-                  법령·운송약관
+                  법령·운송약관·권고
                 </div>
               </div>
               {sources.map((s) => {
                 const isSelected = selectedNodeId === s.id;
+                const statusLabel =
+                  s.sourceType === 'law_snapshot'
+                    ? s.liveMessage || '법령 정보 확인(수치 미검증), 2026-12-14 스냅샷'
+                    : s.sourceType === 'safety_guideline'
+                    ? '일반 권고(비법정)'
+                    : '수동 입력, 원문 확인필요';
                 return (
                   <button
                     key={s.id}
@@ -466,20 +472,20 @@ export const KnowledgeGraphMap: React.FC<KnowledgeGraphMapProps> = ({
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="text-xs font-bold truncate">{s.name}</span>
-                      <span
-                        className={`font-mono-num text-[10px] shrink-0 ${
-                          isSelected ? 'text-sky-100' : 'text-[var(--text-muted)]'
-                        }`}
-                      >
-                        검증 {nodeHits[s.id] || 0}
-                      </span>
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] font-medium line-clamp-1 ${
+                        isSelected ? 'text-sky-100' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {statusLabel}
                     </div>
                     <div
                       className={`mt-0.5 text-[11px] line-clamp-1 ${
                         isSelected ? 'text-sky-50' : 'text-[var(--text-secondary)]'
                       }`}
                     >
-                      {s.verifiedDate} · {s.standardTitle}
+                      {s.effectiveDate ? `시행일 ${s.effectiveDate}` : s.verifiedDate} · {s.standardTitle}
                     </div>
                   </button>
                 );

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type LiveLawStatus = 'live' | 'cached' | 'missing_key' | 'error';
+export type LiveLawStatus = 'live' | 'snapshot' | 'missing_key' | 'error';
 
 export interface LiveLawRecord {
   sourceId: string;
@@ -51,16 +51,16 @@ function buildSnapshotFallback(target: LawTargetConfig, reason: string): LiveLaw
   return {
     sourceId: target.sourceId,
     lawQuery: target.lawQuery,
-    status: 'cached',
-    verified: true,
+    status: 'snapshot',
+    verified: false,
     lawName: rec.lawName,
     lawId: rec.lawId,
     mst: rec.mst,
     effectiveDate: rec.effectiveDate,
     promulgationDate: rec.promulgationDate,
     detailUrl: rec.detailUrl || target.fallbackUrl,
-    fetchedAt: `${snap.capturedAt} (검증 스냅샷)`,
-    message: `법제처 API 검증 스냅샷 사용 중 (${snap.capturedAt} 기준 · ${reason})`,
+    fetchedAt: `${snap.capturedAt} 스냅샷`,
+    message: `법령 정보 확인(수치 미검증), ${snap.capturedAt} 스냅샷`,
   };
 }
 
@@ -212,7 +212,7 @@ async function fetchSingleLaw(target: LawTargetConfig, ocKey: string): Promise<L
       promulgationDate: formatYmd(exact.공포일자),
       detailUrl,
       fetchedAt,
-      message: '법제처 국가법령정보 API 실시간 검증 완료',
+      message: '법령 정보 확인(수치 미검증), 실시간 조회',
     };
   } catch (err) {
     const msg =
@@ -264,7 +264,7 @@ export async function getLiveLawVerificationMap(options?: {
   if (!options?.forceRefresh && isFresh) {
     const out: Record<string, LiveLawRecord> = {};
     for (const [k, v] of Object.entries(cachedMap)) {
-      out[k] = v.verified && v.status === 'live' ? { ...v, status: 'cached' } : v;
+      out[k] = v.verified && v.status === 'live' ? { ...v, status: 'snapshot' } : v;
     }
     return out;
   }

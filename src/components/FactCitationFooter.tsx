@@ -9,32 +9,32 @@ interface FactCitationFooterProps {
 }
 
 function getSourceBadge(c: FactCitation): { label: string; className: string } {
-  if (c.sourceType === 'law_api_live') {
-    if (c.liveStatus === 'live' || c.liveStatus === 'cached') {
+  if (c.sourceType === 'law_snapshot') {
+    if (c.liveStatus === 'live') {
       return {
-        label: c.liveStatus === 'live' ? '법령 API 실시간' : '법령 API 캐시',
+        label: '법령 정보 확인(수치 미검증), 실시간 조회',
         className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
       };
     }
     if (c.liveStatus === 'error') {
       return {
-        label: '법령 API 오류(기준표)',
+        label: '법령 정보 확인(수치 미검증), 오류',
         className: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
       };
     }
     return {
-      label: '법령 API 미연결(기준표)',
+      label: c.liveMessage || '법령 정보 확인(수치 미검증), 2026-12-14 스냅샷',
       className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
     };
   }
   if (c.sourceType === 'safety_guideline') {
     return {
-      label: '일반 안전 권고',
+      label: '일반 권고(비법정)',
       className: 'bg-slate-500/15 text-slate-700 dark:text-slate-300',
     };
   }
   return {
-    label: '공식 약관 기준표',
+    label: '수동 입력, 원문 확인필요',
     className: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
   };
 }

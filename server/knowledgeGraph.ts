@@ -33,9 +33,10 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
     name: '항공보안법(법제처 API) · 항공사 일반 기내 기준',
     agency: '법제처 · 국토교통부',
     standardTitle: '국제선 액체류 100ml(1L 지퍼백)·리튬배터리 100Wh 규정 및 일반 기내 수하물(10~12kg·115cm) 참고',
-    verifiedDate: '2026-12-13',
+    verifiedDate: '2026-12-14',
     url: 'https://www.law.go.kr/법령/항공보안법',
-    sourceType: 'law_api_live',
+    sourceType: 'law_snapshot',
+    liveMessage: '법령 정보 확인(수치 미검증), 2026-12-14 스냅샷',
   },
   {
     id: 'src-korail-train',
@@ -44,16 +45,18 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
     standardTitle: '일반 열차 휴대품 32kg 이하 · 세 변 합 158cm 이내 (KTX 선반 입구 유효 깊이 약 38cm 참고)',
     verifiedDate: '2026-12-13',
     url: 'https://info.korail.com',
-    sourceType: 'official_terms_static',
+    sourceType: 'manual_terms_unverified',
+    liveMessage: '수동 입력, 원문 확인필요',
   },
   {
     id: 'src-law-road39',
     name: '법제처 국가법령정보센터 도로교통법 제39조 · 시행령 제22조',
     agency: '경찰청 · 법제처',
     standardTitle: '적재중량·용량 안전기준(화물차 최대적재량 110%, 후사경 시야 확보) 및 추락 방지 고정 의무',
-    verifiedDate: '2026-12-13',
+    verifiedDate: '2026-12-14',
     url: 'https://www.law.go.kr/법령/도로교통법',
-    sourceType: 'law_api_live',
+    sourceType: 'law_snapshot',
+    liveMessage: '법령 정보 확인(수치 미검증), 2026-12-14 스냅샷',
   },
   {
     id: 'src-metro-subway',
@@ -62,7 +65,8 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
     standardTitle: '도시철도 휴대품 중량 32kg 이하 · 세 변 합 158cm 미만 기준',
     verifiedDate: '2026-12-13',
     url: 'https://www.seoulmetro.co.kr',
-    sourceType: 'official_terms_static',
+    sourceType: 'manual_terms_unverified',
+    liveMessage: '수동 입력, 원문 확인필요',
   },
   {
     id: 'src-kobus-bus',
@@ -71,7 +75,8 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
     standardTitle: '차내 휴대 10kg 미만(세 변 합 115cm 이하) · 하부 화물칸 일반 20~30kg(160cm 이하) 참고',
     verifiedDate: '2026-12-13',
     url: 'https://www.kobus.co.kr',
-    sourceType: 'official_terms_static',
+    sourceType: 'manual_terms_unverified',
+    liveMessage: '수동 입력, 원문 확인필요',
   },
   {
     id: 'src-mof-ship',
@@ -80,7 +85,8 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
     standardTitle: '국내 연안여객선 휴대품 일반 15kg 이하 · 세 변 합 150cm 이내 기준',
     verifiedDate: '2026-12-13',
     url: 'https://www.mof.go.kr',
-    sourceType: 'official_terms_static',
+    sourceType: 'manual_terms_unverified',
+    liveMessage: '수동 입력, 원문 확인필요',
   },
   {
     id: 'src-kspo-walk',
@@ -90,6 +96,7 @@ export const OFFICIAL_SOURCES: OfficialSourceNode[] = [
     verifiedDate: '2026-12-13',
     url: 'https://www.kspo.or.kr',
     sourceType: 'safety_guideline',
+    liveMessage: '일반 권고(비법정)',
   },
 ];
 
@@ -1400,22 +1407,7 @@ class StoreRuntimeState {
     'bath-set': { views: 218, cartAdds: 79, localConverts: 44, sourceClicks: 51 },
   };
 
-  nodeHits: Record<string, number> = {
-    'reg-flight': 312,
-    'reg-train': 248,
-    'reg-walk': 194,
-    'reg-car': 87,
-    'reg-bus': 115,
-    'reg-subway': 142,
-    'reg-ship': 53,
-    'src-molit-flight': 184,
-    'src-korail-train': 129,
-    'src-law-road39': 46,
-    'local-liquids-store': 91,
-    'local-luggage-locker': 67,
-    'local-laundry-amenity': 44,
-    'local-weather-gear': 29,
-  };
+  nodeHits: Record<string, number> = {};
 
   funnelCounters = {
     sessions: 1240,
