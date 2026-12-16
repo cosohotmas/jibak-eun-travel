@@ -27,7 +27,21 @@ firestore-debug.log*
 *.pem
 *.key
 *service-account*.json
+*seoul.txt
 
 # Temporary / Local Cache Files
 .firebase/
 DRAFT_firestore.rules
+
+printf '\n# 규정 원문 PDF (저장소에 올리지 않음)\ndata/*.pdf\n.venv/\n' >> .gitignore
+git statusnews.txt
+seoul.txt*
+molit.txt
+
+# 규정 작업용 (저장소에 올리지 않음)
+.venv/
+__pycache__/
+data/*.pdf
+news.txt
+seoul.txt*
+molit.txt
