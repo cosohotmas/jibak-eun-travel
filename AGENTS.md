@@ -87,3 +87,18 @@ npm run build      # Vite 프로덕션 빌드 (dist/)
 2. `npm run build` (`vite build`) 성공 확인
 3. API 수정 시 로컬 포트 3000에서 `curl`로 JSON 응답 확인 (특히 `/api/health`, `/api/trends/daily`)
 4. 관련 문서(`README.md`, `docs/PRD.md`, `docs/SPEC.md`, `docs/PLANNING_ROADMAP.md`) 동기화 여부 점검
+
+## 7. Git 및 GitHub 작업 규칙
+
+- `main`에 직접 커밋하거나 push하지 않습니다. 모든 변경은 작업 브랜치와 Pull Request를 통해 반영합니다.
+- 작업 시작 시 목적에 맞는 브랜치를 만들고, 구현·검증 후 사용자의 push 승인을 받은 뒤 원격에 push합니다.
+  ```bash
+  git switch -c <type>/<short-topic>
+  git push -u origin <branch>
+  gh pr create --base main --fill
+  ```
+- PR merge는 사용자가 직접 수행합니다. 에이전트는 PR 생성과 상태 보고까지만 담당합니다.
+- merge된 것을 확인한 뒤에만 브랜치를 정리합니다. 정리 순서는 `main` 전환, `origin/main` fast-forward 동기화, 원격 브랜치 삭제, 로컬 브랜치 삭제입니다.
+- push 전에는 현재 브랜치와 원격 대상, GitHub 인증 계정을 확인합니다. 인증 계정 전환이 필요하면 `cosohotmas` 계정으로 전환한 뒤 push하고, 작업 후 원래 계정으로 복귀합니다.
+- `git reset --hard`, `git clean -f`, force push처럼 복구가 어려운 명령은 사용자의 별도 확인 없이 실행하지 않습니다.
+- 커밋 메시지와 PR 본문에는 도구·모델 사용 흔적을 남기지 않으며, 비밀키·토큰·실제 환경변수 값을 기록하지 않습니다.
