@@ -46,6 +46,8 @@ export function normalizeQuoteText(text: string): string {
     .replace(/㎏/g, 'kg')
     .replace(/㎖/g, 'ml')
     .replace(/㎤/g, 'cm3')
+    // 별표 28 원문은 Wh를 "와트시"로 표기하므로 동일 단위로 정규화합니다.
+    .replace(/와트시/g, 'Wh')
     .replace(/(\d),(\d)/g, '$1$2')
     .replace(/(\d),(\d)/g, '$1$2')
     .replace(/(\d+(?:\.\d+)?)\s*만/g, (_, numStr: string) => String(Math.round(Number(numStr) * 10000)))
@@ -54,7 +56,7 @@ export function normalizeQuoteText(text: string): string {
 }
 
 const OPERATOR_PATTERNS: Record<Exclude<EvidenceOperator, null>, RegExp> = {
-  이하: /이하(?:이거나|인|이며|일|의|로|에)?/,
+  이하: /(?:이하|최대)(?:이거나|인|이며|일|의|로|에)?/,
   미만: /미만(?:이거나|인|이며|일|의|로|에)?/,
   이상: /이상(?:이거나|인|이며|일|의|로|에)?/,
   초과: /초과(?:하는|한|할|이거나|인|이며|일|의|로|에)?/,
