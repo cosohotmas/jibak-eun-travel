@@ -364,13 +364,13 @@
     "unit": "%",
     "operator": "이하",
     "scope": "배낭 무게 / 체중 (등산 일반 권고, 비법정)",
-    "article": "",
-    "sourceType": "정책안내",
-    "capturedFrom": "정책브리핑 등산 일반 권고",
+    "article": "산행예절 2번",
+    "sourceType": "정책안내(비법정 권고)",
+    "capturedFrom": "대한민국 정책브리핑 ‘모두가 즐거워지는 올바른 산행예절 6’ 2번",
     "quote": "짐을 챙길 때에는 가볍고 부피가 큰 것은 아래쪽에, 무거운 것은 위쪽에 넣어요. 배낭의 무게는 체중의 10% 이하가 좋아요.",
     "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148854582",
-    "checkedAt": "2026-12-15",
-    "status": "unverified",
+    "checkedAt": "2026-12-17",
+    "status": "verified",
     "note": "원문 근거는 '체중의 10% 이하' 입니다"
   },
   {
