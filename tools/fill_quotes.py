@@ -45,16 +45,35 @@ def _join_lines(text: str) -> str:
 
 
 def pdf_text(path: str) -> str:
-    """페이지별로 공백 글리프가 있으면 글자 단위로, 없으면 간격 기반 추출을 사용합니다."""
+    """페이지별 텍스트를 읽습니다.
+
+    2단 편집 PDF는 기본 추출 시 좌우 열의 문장이 한 줄에서 섞일 수 있으므로,
+    페이지 중앙을 기준으로 양쪽에 충분한 글자가 있으면 좌측 열과 우측 열을
+    각각 읽은 뒤 합칩니다. 단일 열 페이지는 기존 추출 방식을 유지합니다.
+    """
     parts = []
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
-            n_space = sum(1 for c in page.chars if c["text"] == " ")
-            if n_space > 0:
-                chars = sorted(page.chars, key=lambda c: (round(c["top"]), c["x0"]))
-                parts.append("".join(c["text"] for c in chars))
-            else:
-                parts.append(_join_lines(page.extract_text(x_tolerance=1.5) or ""))
+            midpoint = page.width / 2
+            left_chars = [c for c in page.chars if c["x0"] < midpoint]
+            right_chars = [c for c in page.chars if c["x0"] >= midpoint]
+
+            # 좌우 열이 모두 실제 본문을 갖는 경우에만 2단 보정을 적용합니다.
+            is_two_column = len(left_chars) > 80 and len(right_chars) > 80
+            page_parts = []
+            crops = (
+                (page.crop((0, 0, midpoint, page.height)),
+                 page.crop((midpoint, 0, page.width, page.height)))
+                if is_two_column
+                else (page,)
+            )
+            for crop in crops:
+                n_space = sum(1 for c in crop.chars if c["text"] == " ")
+                if n_space > 0:
+                    page_parts.append(crop.extract_text() or "")
+                else:
+                    page_parts.append(_join_lines(crop.extract_text(x_tolerance=1.5) or ""))
+            parts.append("\n".join(page_parts))
     text = "".join(parts) if len(parts) == 1 else " ".join(parts)
     return re.sub(r"[ \u00a0]{2,}", " ", text)
 
