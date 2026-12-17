@@ -26,6 +26,22 @@ export const REGULATION_EVIDENCE_RECORDS: RegulationEvidenceRecord[] =
 
 export function normalizeQuoteText(text: string): string {
   return text
+    // Official Korean terms often spell small counts out (e.g. "두 개").
+    // Normalize them so numeric evidence values can be checked consistently.
+    .replace(/열/g, '10')
+    .replace(/다섯/g, '5')
+    .replace(/여섯/g, '6')
+    .replace(/일곱/g, '7')
+    .replace(/여덟/g, '8')
+    .replace(/아홉/g, '9')
+    .replace(/둘/g, '2')
+    .replace(/셋/g, '3')
+    .replace(/넷/g, '4')
+    .replace(/하나/g, '1')
+    .replace(/한/g, '1')
+    .replace(/두/g, '2')
+    .replace(/세/g, '3')
+    .replace(/네/g, '4')
     .replace(/㎝/g, 'cm')
     .replace(/㎏/g, 'kg')
     .replace(/㎖/g, 'ml')
