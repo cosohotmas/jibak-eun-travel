@@ -324,7 +324,7 @@
     "quote": "7. '휴대품'이라 함은 여객이 휴대하고 승선할 수 있는 물품으로 다음 각 목에 해당하는 것을 말한다. 1) 1개의 중량이 15㎏ 이하이고 용적은 가로, 세로, 높이의 각 변의 합이 150㎝ 이내의 물품 2) 여객이 사용하는 휠체어 및 유모차 3) 공인 기관에서 증명서를 발행한 시각 장애인 인도견 및 청각 장애인 보조견",
     "url": "https://www.ulcruise.co.kr/contents/250/transit_clause_2022.pdf",
     "checkedAt": "2026-12-15",
-    "status": "unverified",
+    "status": "verified",
     "note": "값은 ship-carryon-weight-kg / ship-carryon-sum-cm 로 분리됨. 선사별 확인필요"
   },
   {
@@ -340,7 +340,7 @@
     "quote": "7. '휴대품'이라 함은 여객이 휴대하고 승선할 수 있는 물품으로 다음 각 목에 해당하는 것을 말한다. 1) 1개의 중량이 15㎏ 이하이고 용적은 가로, 세로, 높이의 각 변의 합이 150㎝ 이내의 물품 2) 여객이 사용하는 휠체어 및 유모차 3) 공인 기관에서 증명서를 발행한 시각 장애인 인도견 및 청각 장애인 보조견",
     "url": "https://www.ulcruise.co.kr/contents/250/transit_clause_2022.pdf",
     "checkedAt": "2026-12-15",
-    "status": "unverified"
+    "status": "verified"
   },
   {
     "id": "ship-carryon-sum-cm",
@@ -355,7 +355,7 @@
     "quote": "7. '휴대품'이라 함은 여객이 휴대하고 승선할 수 있는 물품으로 다음 각 목에 해당하는 것을 말한다. 1) 1개의 중량이 15㎏ 이하이고 용적은 가로, 세로, 높이의 각 변의 합이 150㎝ 이내의 물품 2) 여객이 사용하는 휠체어 및 유모차 3) 공인 기관에서 증명서를 발행한 시각 장애인 인도견 및 청각 장애인 보조견",
     "url": "https://www.ulcruise.co.kr/contents/250/transit_clause_2022.pdf",
     "checkedAt": "2026-12-15",
-    "status": "unverified"
+    "status": "verified"
   },
   {
     "id": "walk-backpack-body-ratio",
